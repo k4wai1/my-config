@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+  <defs>
+    <radialGradient id="bg" cx="0.72" cy="0.46" r="0.95">
+      <stop offset="0" stop-color="#292939"/>
+      <stop offset="0.45" stop-color="#1e1e2e"/>
+      <stop offset="1" stop-color="#11111b"/>
+    </radialGradient>
+    <radialGradient id="orb" cx="0.35" cy="0.30" r="0.75">
+      <stop offset="0" stop-color="#f5c2e7"/>
+      <stop offset="0.45" stop-color="#cba6f7"/>
+      <stop offset="1" stop-color="#89b4fa" stop-opacity="0.35"/>
+    </radialGradient>
+    <filter id="glow" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="55"/>
+    </filter>
+    <filter id="glow2" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="14"/>
+    </filter>
+  </defs>
+
+  <rect width="1920" height="1080" fill="url(#bg)"/>
+
+  <g stroke="#45475a" stroke-width="1" opacity="0.20">
+    <path d="M0 180H1920M0 360H1920M0 540H1920M0 720H1920M0 900H1920"/>
+    <path d="M240 0V1080M480 0V1080M720 0V1080M960 0V1080M1200 0V1080M1440 0V1080M1680 0V1080"/>
+  </g>
+
+  <g fill="none" stroke="#585b70" opacity="0.28">
+    <circle cx="1420" cy="520" r="120"/>
+    <circle cx="1420" cy="520" r="190"/>
+    <circle cx="1420" cy="520" r="265"/>
+    <circle cx="1420" cy="520" r="345"/>
+    <circle cx="1420" cy="520" r="430"/>
+    <circle cx="1420" cy="520" r="520"/>
+  </g>
+
+  <circle cx="1420" cy="520" r="150" fill="#cba6f7" opacity="0.22" filter="url(#glow)"/>
+  <circle cx="1420" cy="520" r="86" fill="url(#orb)"/>
+  <circle cx="1420" cy="520" r="86" fill="none" stroke="#f5c2e7" stroke-opacity="0.55" stroke-width="2"/>
+  <circle cx="1394" cy="494" r="18" fill="#f5c2e7" opacity="0.55" filter="url(#glow2)"/>
+
+  <ellipse cx="1420" cy="520" rx="330" ry="92" fill="none" stroke="#89dceb" stroke-opacity="0.26" stroke-width="2" transform="rotate(-18 1420 520)"/>
+  <ellipse cx="1420" cy="520" rx="430" ry="120" fill="none" stroke="#f5c2e7" stroke-opacity="0.13" stroke-width="2" transform="rotate(14 1420 520)"/>
+
+  <g fill="#cdd6f4" opacity="0.55">
+    <circle cx="240" cy="200" r="2"/>
+    <circle cx="420" cy="700" r="1.5"/>
+    <circle cx="620" cy="300" r="1.7"/>
+    <circle cx="840" cy="820" r="2.2"/>
+    <circle cx="1080" cy="180" r="1.4"/>
+    <circle cx="1180" cy="880" r="1.6"/>
+    <circle cx="1760" cy="760" r="2"/>
+    <circle cx="1840" cy="260" r="1.5"/>
+  </g>
+
+  <path d="M110 900 H780" stroke="#45475a" stroke-opacity="0.4" stroke-width="2"/>
+  <path d="M110 870 H520" stroke="#cba6f7" stroke-opacity="0.22" stroke-width="2"/>
+
+  <rect x="0" y="0" width="1920" height="1080" fill="none" stroke="#45475a" stroke-opacity="0.16" stroke-width="2"/>
+</svg>

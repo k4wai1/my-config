@@ -1,0 +1,105 @@
+* {
+    font: "JetBrains Mono 10";
+    background-color: #1e1e2ee6;
+    text-color: #cdd6f4;
+    border-color: #f5c2e7;
+    border-radius: 12px;
+    border-width: 2px;
+    spacing: 6px;
+    padding: 4px;
+    show-icons: true;
+    terminal: "foot";
+}
+
+window {
+    width: 40%;
+    border: 2px;
+    border-radius: 12px;
+    border-color: #f5c2e7;
+    background-color: #1e1e2ee6;
+    padding: 8px;
+}
+
+mainbox {
+    padding: 10px;
+    spacing: 10px;
+}
+
+inputbar {
+    background-color: #313244;
+    text-color: #cdd6f4;
+    border-radius: 8px;
+    padding: 8px 12px;
+    spacing: 8px;
+}
+
+prompt {
+    text-color: #f5c2e7;
+}
+
+entry {
+    placeholder: "Buscar...";
+    placeholder-color: #6c7086;
+    text-color: #cdd6f4;
+}
+
+listview {
+    lines: 8;
+    columns: 1;
+    spacing: 4px;
+    scrollbar: false;
+    padding: 4px 0;
+}
+
+element {
+    padding: 8px 10px;
+    border-radius: 8px;
+    spacing: 10px;
+    text-color: #cdd6f4;
+    background-color: transparent;
+}
+
+element-icon {
+    size: 1.2em;
+    color: #cba6f7;
+}
+
+element-text {
+    text-color: #cdd6f4;
+}
+
+element selected {
+    background-color: #f5c2e7;
+    text-color: #1e1e2e;
+}
+
+element selected element-icon {
+    color: #1e1e2e;
+}
+
+element selected element-text {
+    text-color: #1e1e2e;
+}
+
+element-text urgent {
+    text-color: #f38ba8;
+}
+
+message {
+    padding: 8px;
+    border-radius: 8px;
+    background-color: #313244;
+    text-color: #cdd6f4;
+}
+
+button {
+    text-color: #cdd6f4;
+    background-color: #313244;
+    border-radius: 8px;
+    padding: 6px 10px;
+}
+
+button selected {
+    background-color: #f5c2e7;
+    text-color: #1e1e2e;
+}

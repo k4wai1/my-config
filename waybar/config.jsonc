@@ -1,0 +1,124 @@
+{
+    "layer": "top",
+    "position": "left",
+    "width": 170,
+    "margin-top": 12,
+    "margin-bottom": 12,
+    "margin-left": 12,
+    "spacing": 8,
+
+    "modules-left": [
+        "custom/launcher",
+        "clock",
+        "cava",
+        "custom/music"
+    ],
+    "modules-center": [
+        "cpu",
+        "memory",
+        "custom/apt"
+    ],
+    "modules-right": [
+        "network",
+        "backlight",
+        "pulseaudio",
+        "battery"
+    ],
+
+    "custom/launcher": {
+        "format": "󰀻",
+        "tooltip": false,
+        "on-click": "rofi -show drun",
+        "on-click-right": "~/.config/mango/scripts/wallpaper_selector.sh"
+    },
+
+    "clock": {
+        "format": "{0:%A, %d %b}\n<span size='22pt' weight='900'>{0:%H:%M}</span>",
+        "justify": "center",
+        "tooltip": false
+    },
+
+    "cava": {
+        "framerate": 20,
+        "sleep_timer": 3,
+        "autosens": 1,
+        "bars": 14,
+        "method": "pipewire",
+        "source": "auto",
+        "bar_delimiter": 0,
+        "format-icons": [" ", "▂", "▃", "▄", "▅", "▆", "▇", "█"],
+        "justify": "center"
+    },
+
+    "custom/music": {
+        "exec": "waybar-module-music --marquee --title-width 14 --format '%icon% %title%'",
+        "return-type": "json",
+        "format": "{}",
+        "justify": "center",
+        "on-click": "playerctl play-pause",
+        "on-click-right": "playerctl next",
+        "on-scroll-up": "playerctl previous",
+        "on-scroll-down": "playerctl next",
+        "tooltip": false
+    },
+
+    "cpu": {
+        "format": "CPU\n{usage}%",
+        "interval": 4,
+        "on-click": "footclient -e btop",
+        "justify": "center",
+        "tooltip": false
+    },
+
+    "memory": {
+        "format": "RAM\n{percentage}%",
+        "interval": 4,
+        "on-click": "footclient -e btop",
+        "justify": "center",
+        "tooltip": false
+    },
+
+    "custom/apt": {
+        "exec": "~/.config/waybar/scripts/apt_check.sh",
+        "return-type": "json",
+        "interval": 3600,
+        "on-click": "footclient -e sh -c 'sudo apt update && sudo apt upgrade -y; echo Presiona Enter para salir...; read'",
+        "justify": "center",
+        "tooltip": false
+    },
+
+    "network": {
+        "interval": 4,
+        "format-wifi": "WiFi: {essid}\n↓ {bandwidthDownBytes}",
+        "format-ethernet": "LAN\n↓ {bandwidthDownBytes}",
+        "format-disconnected": "WiFi Desc.",
+        "justify": "center",
+        "tooltip": false
+    },
+
+    "backlight": {
+        "device": "intel_backlight",
+        "format": "Brillo: {percent}%",
+        "on-scroll-up": "brightnessctl set +5%",
+        "on-scroll-down": "brightnessctl set 5%-",
+        "justify": "center"
+    },
+
+    "pulseaudio": {
+        "format": "Vol: {volume}%",
+        "format-muted": "Mutado",
+        "on-scroll-up": "pactl set-sink-volume @DEFAULT_SINK@ +5%",
+        "on-scroll-down": "pactl set-sink-volume @DEFAULT_SINK@ -5%",
+        "on-click": "pavucontrol",
+        "justify": "center",
+        "tooltip": false
+    },
+
+    "battery": {
+        "format": "Batería: {capacity}%",
+        "format-charging": "Carga\n{capacity}%",
+        "format-plugged": "Enchufe\n{capacity}%",
+        "justify": "center",
+        "tooltip": false
+    }
+}
