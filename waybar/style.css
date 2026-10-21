@@ -3,7 +3,7 @@
 window#waybar {
     background-color: rgba(30, 30, 46, 0.85);
     border-radius: 16px;
-    font-family: "JetBrains Mono", "Fira Code", monospace;
+    font-family: "JetBrains Mono", "FiraCode Nerd Font", "Fira Code", monospace;
     font-weight: 900;
 }
 
