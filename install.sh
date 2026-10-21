@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-DOTFILES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+DOTFILES="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
 CONFIG="$HOME/.config"
 BACKUP="$CONFIG/backup_pre_dotfiles"
 HOST_NAME="$(hostname)"
@@ -49,10 +49,10 @@ generate_config() {
 
 generate_config "$PROFILE" "$CONFIG/mango/config.conf"
 
-cat > "$HOME/.dotfiles_rebuild.sh" <<'REBUILD'
+sed "s|@DOTFILES@|$DOTFILES|g" > "$HOME/.dotfiles_rebuild.sh" <<'REBUILD'
 #!/usr/bin/env bash
 set -euo pipefail
-DOTFILES="$HOME/dotfiles"
+DOTFILES="@DOTFILES@"
 if [ "$(hostname)" = "shore" ]; then
     PROFILE="shore"
 else
@@ -79,6 +79,6 @@ link_path "$DOTFILES/btop/themes/catppuccin_mocha.theme" "$CONFIG/btop/themes/ca
 echo "==> Ajustando permisos"
 chmod +x "$DOTFILES"/mango/scripts/*.sh
 chmod +x "$DOTFILES"/waybar/scripts/*.sh
-chmod +x "$DOTFILES/install.sh" "$HOME/.dotfiles_rebuild.sh"
+chmod +x "$DOTFILES/install.sh" "$DOTFILES/make_share_zip.sh" "$HOME/.dotfiles_rebuild.sh"
 
 echo "==> Instalación completa. Reinicia MangoWC o pulsa SUPER+r."

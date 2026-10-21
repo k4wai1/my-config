@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 set -u
 
-WALLPAPER_DIR="$HOME/dotfiles/wallpapers"
+SCRIPT_PATH="$(readlink -f "${BASH_SOURCE[0]}")"
+SCRIPT_DIR="$(dirname "$SCRIPT_PATH")"
+REPO_ROOT="$(dirname "$(dirname "$SCRIPT_DIR")")"
+WALLPAPER_DIR="$REPO_ROOT/wallpapers"
 CACHE="$HOME/.cache/current_wallpaper"
 mkdir -p "$HOME/.cache"
 

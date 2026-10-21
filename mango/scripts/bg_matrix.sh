@@ -2,7 +2,10 @@
 set -u
 
 CACHE="$HOME/.cache/current_wallpaper"
-WALLPAPER_DIR="$HOME/dotfiles/wallpapers"
+SCRIPT_PATH="$(readlink -f "${BASH_SOURCE[0]}")"
+SCRIPT_DIR="$(dirname "$SCRIPT_PATH")"
+REPO_ROOT="$(dirname "$(dirname "$SCRIPT_DIR")")"
+WALLPAPER_DIR="$REPO_ROOT/wallpapers"
 
 restore_wallpaper() {
     if [ -f "$CACHE" ] && [ -f "$(cat "$CACHE")" ]; then
