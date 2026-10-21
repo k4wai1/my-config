@@ -5,6 +5,7 @@ SCRIPT_PATH="$(readlink -f "${BASH_SOURCE[0]}")"
 SCRIPT_DIR="$(dirname "$SCRIPT_PATH")"
 REPO_ROOT="$(dirname "$(dirname "$SCRIPT_DIR")")"
 WALLPAPER_DIR="$REPO_ROOT/wallpapers"
+source "$SCRIPT_DIR/wallpaper_common.sh"
 CACHE="$HOME/.cache/current_wallpaper"
 THEME="$HOME/.config/rofi/wallpaper.rasi"
 MATRIX_OPT="󰆍 Terminal Matrix Animada"
@@ -31,12 +32,18 @@ NAME="${CHOICE#󰸉 }"
 SELECTED="$WALLPAPER_DIR/$NAME"
 [ -f "$SELECTED" ] || exit 1
 
+WALL="$(resolve_wallpaper "$SELECTED")" || WALL=""
+if [ -z "$WALL" ]; then
+    notify-send "Fondo no válido" "No se pudo preparar $NAME"
+    exit 1
+fi
+
 pkill -f 'kitty.*bg-wallpaper' 2>/dev/null || true
 pkill -x swaybg 2>/dev/null || true
 sleep 0.15
 
 mkdir -p "$(dirname "$CACHE")"
-printf '%s' "$SELECTED" > "$CACHE"
-swaybg -i "$SELECTED" -m fill >/dev/null 2>&1 &
+printf '%s' "$WALL" > "$CACHE"
+swaybg -i "$WALL" -m fill >/dev/null 2>&1 &
 
 notify-send "Fondo actualizado" "$NAME"

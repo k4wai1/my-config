@@ -75,6 +75,7 @@ link_path "$DOTFILES/mako" "$CONFIG/mako"
 link_path "$DOTFILES/foot" "$CONFIG/foot"
 link_path "$DOTFILES/startpage" "$CONFIG/startpage"
 link_path "$DOTFILES/btop/themes/catppuccin_mocha.theme" "$CONFIG/btop/themes/catppuccin_mocha.theme"
+link_path "$DOTFILES/btop/btop.conf" "$CONFIG/btop/btop.conf"
 
 echo "==> Ajustando permisos"
 chmod +x "$DOTFILES"/mango/scripts/*.sh

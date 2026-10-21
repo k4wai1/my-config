@@ -6,15 +6,25 @@ SCRIPT_PATH="$(readlink -f "${BASH_SOURCE[0]}")"
 SCRIPT_DIR="$(dirname "$SCRIPT_PATH")"
 REPO_ROOT="$(dirname "$(dirname "$SCRIPT_DIR")")"
 WALLPAPER_DIR="$REPO_ROOT/wallpapers"
+source "$SCRIPT_DIR/wallpaper_common.sh"
 
 restore_wallpaper() {
+    local cached resolved first
     if [ -f "$CACHE" ] && [ -f "$(cat "$CACHE")" ]; then
-        swaybg -i "$(cat "$CACHE")" -m fill >/dev/null 2>&1 &
-    else
-        local first
-        first="$(find "$WALLPAPER_DIR" -maxdepth 1 -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \) | sort | head -n 1)"
-        [ -n "$first" ] && swaybg -i "$first" -m fill >/dev/null 2>&1 &
+        cached="$(cat "$CACHE")"
+        resolved="$(resolve_wallpaper "$cached")" || resolved=""
+        if [ -n "$resolved" ]; then
+            [ "$resolved" != "$cached" ] && printf '%s' "$resolved" > "$CACHE"
+            swaybg -i "$resolved" -m fill >/dev/null 2>&1 &
+            return 0
+        fi
     fi
+    first="$(find "$WALLPAPER_DIR" -maxdepth 1 -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' -o -iname '*.svg' \) | sort | head -n 1)"
+    if [ -n "$first" ]; then
+        resolved="$(resolve_wallpaper "$first")" || resolved=""
+        [ -n "$resolved" ] && swaybg -i "$resolved" -m fill >/dev/null 2>&1 &
+    fi
+    return 0
 }
 
 if pgrep -f 'kitty.*bg-wallpaper' >/dev/null 2>&1; then
