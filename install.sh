@@ -15,7 +15,7 @@ fi
 echo "==> Hostname: $HOST_NAME"
 echo "==> Perfil detectado: $PROFILE"
 
-mkdir -p "$BACKUP" "$CONFIG/mango" "$CONFIG/btop/themes"
+mkdir -p "$BACKUP" "$CONFIG/mango" "$CONFIG/btop/themes" "$CONFIG/cava"
 
 backup_and_remove() {
     local target="$1"
@@ -76,6 +76,7 @@ link_path "$DOTFILES/foot" "$CONFIG/foot"
 link_path "$DOTFILES/startpage" "$CONFIG/startpage"
 link_path "$DOTFILES/btop/themes/catppuccin_mocha.theme" "$CONFIG/btop/themes/catppuccin_mocha.theme"
 link_path "$DOTFILES/btop/btop.conf" "$CONFIG/btop/btop.conf"
+link_path "$DOTFILES/cava/config" "$CONFIG/cava/config"
 
 echo "==> Ajustando permisos"
 chmod +x "$DOTFILES"/mango/scripts/*.sh

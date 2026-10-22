@@ -16,6 +16,7 @@ zip -0 -r "$OUT" \
     mako \
     foot \
     btop \
+    cava \
     startpage \
     wallpapers/svg
 

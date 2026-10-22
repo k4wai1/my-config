@@ -11,12 +11,12 @@
 }
 
 window {
-    width: 38%;
+    width: 580px;
     border: 2px;
-    border-radius: 12px;
+    border-radius: 16px;
     border-color: #89dceb;
     background-color: #1e1e2ee6;
-    padding: 8px;
+    padding: 10px;
 }
 
 mainbox {
@@ -43,35 +43,40 @@ entry {
 }
 
 listview {
-    lines: 8;
-    columns: 1;
-    spacing: 4px;
+    lines: 2;
+    columns: 2;
+    fixed-height: true;
+    spacing: 8px;
     scrollbar: false;
-    padding: 4px 0;
+    padding: 8px 0;
 }
 
 element {
-    padding: 8px 10px;
-    border-radius: 8px;
-    spacing: 10px;
+    orientation: vertical;
+    padding: 12px;
+    border-radius: 12px;
+    spacing: 8px;
     text-color: #cdd6f4;
     background-color: transparent;
 }
 
 element-icon {
-    size: 1.2em;
-    color: #89dceb;
+    size: 96px;
+    horizontal-align: 0.5;
+    vertical-align: 0.5;
+}
+
+element-text {
+    horizontal-align: 0.5;
+    vertical-align: 0.5;
+    text-color: #cdd6f4;
 }
 
 element selected {
-    background-color: #89dceb;
-    text-color: #1e1e2e;
-}
-
-element selected element-icon {
-    color: #1e1e2e;
+    background-color: #313244;
+    text-color: #f5c2e7;
 }
 
 element selected element-text {
-    text-color: #1e1e2e;
+    text-color: #f5c2e7;
 }

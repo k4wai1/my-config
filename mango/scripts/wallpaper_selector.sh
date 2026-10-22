@@ -8,19 +8,23 @@ WALLPAPER_DIR="$REPO_ROOT/wallpapers"
 source "$SCRIPT_DIR/wallpaper_common.sh"
 CACHE="$HOME/.cache/current_wallpaper"
 THEME="$HOME/.config/rofi/wallpaper.rasi"
-MATRIX_OPT="󰆍 Terminal Matrix Animada"
+MATRIX_OPT="Matrix Animada"
 
 mapfile -t FILES < <(find "$WALLPAPER_DIR" -maxdepth 1 -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' -o -iname '*.svg' \) -printf '%f\n' | sort)
 
-OPTIONS=("$MATRIX_OPT")
-for f in "${FILES[@]}"; do
-    OPTIONS+=("󰸉 $f")
-done
-
-ROFI_ARGS=(-dmenu -i -p "󰸉 Wallpaper")
+ROFI_ARGS=(-dmenu -i -show-icons -p "󰸉 Wallpaper")
 [ -f "$THEME" ] && ROFI_ARGS+=(-theme "$THEME")
 
-CHOICE="$(printf '%s\n' "${OPTIONS[@]}" | rofi "${ROFI_ARGS[@]}")"
+CHOICE="$(
+    {
+        printf '%s\0icon\x1f%s\n' "$MATRIX_OPT" "utilities-terminal"
+        for f in "${FILES[@]}"; do
+            full="$WALLPAPER_DIR/$f"
+            preview="$(resolve_wallpaper "$full")" || preview="$full"
+            printf '%s\0icon\x1f%s\n' "$f" "$preview"
+        done
+    } | rofi "${ROFI_ARGS[@]}"
+)"
 [ -z "$CHOICE" ] && exit 0
 
 if [ "$CHOICE" = "$MATRIX_OPT" ]; then
@@ -28,7 +32,7 @@ if [ "$CHOICE" = "$MATRIX_OPT" ]; then
     exit 0
 fi
 
-NAME="${CHOICE#󰸉 }"
+NAME="$CHOICE"
 SELECTED="$WALLPAPER_DIR/$NAME"
 [ -f "$SELECTED" ] || exit 1
 

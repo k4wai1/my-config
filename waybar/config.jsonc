@@ -5,7 +5,7 @@
     "margin-top": 12,
     "margin-bottom": 12,
     "margin-left": 12,
-    "spacing": 8,
+    "spacing": 0,
 
     "modules-left": [
         "custom/launcher",
@@ -63,7 +63,7 @@
     },
 
     "cpu": {
-        "format": "CPU\n{usage}%",
+        "format": "󰻠 CPU\n{usage}%",
         "interval": 4,
         "on-click": "footclient -e btop",
         "justify": "center",
@@ -71,7 +71,7 @@
     },
 
     "memory": {
-        "format": "RAM\n{percentage}%",
+        "format": "󰍛 RAM\n{percentage}%",
         "interval": 4,
         "on-click": "footclient -e btop",
         "justify": "center",
@@ -89,24 +89,28 @@
 
     "network": {
         "interval": 4,
-        "format-wifi": "WiFi: {essid}\n↓ {bandwidthDownBytes}",
-        "format-ethernet": "LAN\n↓ {bandwidthDownBytes}",
-        "format-disconnected": "WiFi Desc.",
+        "format-wifi": "󰤨 {essid}\n󰇚 {bandwidthDownBytes}",
+        "format-ethernet": "󰈀 LAN\n󰇚 {bandwidthDownBytes}",
+        "format-disconnected": "󰤭 Offline",
         "justify": "center",
         "tooltip": false
     },
 
     "backlight": {
         "device": "intel_backlight",
-        "format": "Brillo: {percent}%",
+        "format": "{icon} {percent}%",
+        "format-icons": ["󰃞", "󰃟", "󰃠"],
         "on-scroll-up": "brightnessctl set +5%",
         "on-scroll-down": "brightnessctl set 5%-",
         "justify": "center"
     },
 
     "pulseaudio": {
-        "format": "Vol: {volume}%",
-        "format-muted": "Mutado",
+        "format": "{icon} {volume}%",
+        "format-muted": "󰝟 Mudo",
+        "format-icons": {
+            "default": ["󰕿", "󰖀", "󰕾"]
+        },
         "on-scroll-up": "pactl set-sink-volume @DEFAULT_SINK@ +5%",
         "on-scroll-down": "pactl set-sink-volume @DEFAULT_SINK@ -5%",
         "on-click": "pavucontrol",
@@ -115,9 +119,10 @@
     },
 
     "battery": {
-        "format": "Batería: {capacity}%",
-        "format-charging": "Carga\n{capacity}%",
-        "format-plugged": "Enchufe\n{capacity}%",
+        "format": "{icon} {capacity}%",
+        "format-charging": "󰂄 {capacity}%",
+        "format-plugged": "󰚥 {capacity}%",
+        "format-icons": ["󰁺", "󰁼", "󰁾", "󰂀", "󰁹"],
         "justify": "center",
         "tooltip": false
     }
