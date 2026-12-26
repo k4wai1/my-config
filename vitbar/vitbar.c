@@ -1918,11 +1918,8 @@ static void draw_module_content(pixman_image_t *dst, ModuleId id, Rect *r)
         break;
     }
     case MOD_MUSIC: {
-        if (!g_music.valid) {
-            double idle[MAX_CAVA_BARS] = { 0 };
-            draw_capacity_bars(dst, x, y, w, h, 7, idle, fg, 28 * S, 10 * S, 5 * S);
+        if (!g_music.valid)
             break;
-        }
         int pad_x = 9 * S;
         int inner_x = x + pad_x;
         int inner_w = w - 2 * pad_x;

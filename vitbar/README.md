@@ -31,6 +31,9 @@ con gradientes, bordes redondeados y Nerd Font.
 
 ## Dependencias (Void Linux)
 
+Listado completo y comandos de configuración en
+[`../DEPENDENCIAS.md`](../DEPENDENCIAS.md). Resumen mínimo para compilar:
+
 ```sh
 sudo xbps-install -S pixman-devel wayland-devel wayland-protocols \
     fcft-devel fontconfig-devel
