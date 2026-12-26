@@ -1,0 +1,22 @@
+schema = 1
+name = "Tormenta Animada"
+description = "Lluvia y relámpagos en la terminal"
+icon = "weather-storm"
+preview = "preview.png"
+runtime = "kitty-panel"
+command = ["tempest", "-F", "80", "-d", "50", "-f", "6"]
+requires = ["tempest", "kitty"]
+unset = ["NO_COLOR"]
+env = { COLORTERM = "truecolor" }
+
+[variants.suave]
+label = "Lluvia suave"
+command = ["tempest", "-F", "100", "-d", "25", "-f", "3"]
+
+[variants.clasica]
+label = "Tormenta clásica"
+command = ["tempest", "-F", "80", "-d", "50", "-f", "6"]
+
+[variants.intensa]
+label = "Tormenta intensa"
+command = ["tempest", "-F", "60", "-d", "90", "-f", "12"]

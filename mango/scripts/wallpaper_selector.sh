@@ -1,68 +1,278 @@
 #!/usr/bin/env bash
 set -u
 
-SCRIPT_PATH="$(readlink -f "${BASH_SOURCE[0]}")"
-SCRIPT_DIR="$(dirname "$SCRIPT_PATH")"
-source "$SCRIPT_DIR/wallpaper_common.sh"
-CACHE="$HOME/.cache/current_wallpaper"
+CTL="$HOME/.config/mango/scripts/wallpaperctl"
 THEME="$HOME/.config/rofi/wallpaper.rasi"
-MATRIX_OPT="Matrix Animada"
-
-mapfile -t FILES < <(list_wallpapers)
-declare -A WALLPAPER_PATHS=()
-for full in "${FILES[@]}"; do
-    WALLPAPER_PATHS["$(basename "$full")"]="$full"
-done
-
-ROFI_ARGS=(-dmenu -i -show-icons -p "󰸉 Wallpaper")
+ROFI_ARGS=(-dmenu -i -show-icons -kb-custom-1 "Alt+m")
 [ -f "$THEME" ] && ROFI_ARGS+=(-theme "$THEME")
 
-ANIMATED=(
-    "$MATRIX_OPT|utilities-terminal|$SCRIPT_DIR/bg_matrix.sh"
-    "Clima Animado (weathr)|weather-clear|$SCRIPT_DIR/bg_weathr.sh"
-    "Tormenta Animada (tempest)|weather-storm|$SCRIPT_DIR/bg_tempest.sh"
-)
+declare -A IDS=()
+declare -A FAVS=()
+PICKED_ID=""
+PICKED_LABEL=""
 
-CHOICE="$(
-    {
-        for entry in "${ANIMATED[@]}"; do
-            IFS='|' read -r label icon _script <<< "$entry"
-            printf '%s\0icon\x1f%s\n' "$label" "$icon"
-        done
-        for full in "${FILES[@]}"; do
-            name="$(basename "$full")"
-            preview="$(resolve_wallpaper "$full")" || preview="$full"
-            printf '%s\0icon\x1f%s\n' "$name" "$preview"
-        done
-    } | rofi "${ROFI_ARGS[@]}"
-)"
-[ -z "$CHOICE" ] && exit 0
+load_favs() {
+    FAVS=()
+    while IFS= read -r id; do
+        [ -n "$id" ] && FAVS["$id"]=1
+    done < <("$CTL" favorite --list)
+}
 
-for entry in "${ANIMATED[@]}"; do
-    IFS='|' read -r label _icon script <<< "$entry"
-    if [ "$CHOICE" = "$label" ]; then
-        "$script"
-        exit 0
+run_pick() {
+    local input="$1" prompt="$2" mesg="${3:-}"
+    local tmp rc
+    tmp="$(mktemp)"
+    local args=("${ROFI_ARGS[@]}" -p "$prompt")
+    [ -n "$mesg" ] && args+=(-mesg "$mesg")
+    rofi "${args[@]}" < "$input" > "$tmp"
+    rc=$?
+    PICKED_LABEL="$(cat "$tmp")"
+    rm -f "$tmp"
+    if [ -n "$PICKED_LABEL" ]; then
+        PICKED_ID="${IDS[$PICKED_LABEL]:-}"
+    else
+        PICKED_ID=""
     fi
-done
+    return "$rc"
+}
 
-NAME="$CHOICE"
-SELECTED="${WALLPAPER_PATHS[$NAME]:-}"
-[ -n "$SELECTED" ] && [ -f "$SELECTED" ] || exit 1
+build_tsv_menu() {
+    local tsv="$1" allow_fav="$2" prefix="$3"
+    shift 3
+    : > "$tsv"
+    while IFS=$'\t' read -r id label icon; do
+        [ -z "$id" ] && continue
+        local star=""
+        if [ "$allow_fav" = "yes" ] && [ -n "${FAVS[$id]:-}" ]; then
+            star="★ "
+        fi
+        local display="${prefix}${star}${label}"
+        printf '%s\t%s\t%s\n' "$display" "$id" "$icon" >> "$tsv"
+        printf '%s\0icon\x1f%s\n' "$display" "$icon"
+    done < <("$CTL" "$@")
+}
 
-WALL="$(resolve_wallpaper "$SELECTED")" || WALL=""
-if [ -z "$WALL" ]; then
-    notify-send "Fondo no válido" "No se pudo preparar $NAME"
-    exit 1
-fi
+show_items() {
+    local kind="$1" title="$2"
+    shift 2
+    local tsv input rc
+    while true; do
+        IDS=()
+        load_favs
+        tsv="$(mktemp)"
+        input="$(mktemp)"
+        build_tsv_menu "$tsv" yes "" list --kind "$kind" "$@" > "$input"
+        while IFS=$'\t' read -r display id icon; do
+            IDS["$display"]="$id"
+        done < "$tsv"
+        run_pick "$input" "$title"
+        rc=$?
+        rm -f "$tsv" "$input"
+        case "$rc" in
+            0)
+                if [ -z "$PICKED_ID" ]; then
+                    return 1
+                fi
+                case "$PICKED_ID" in
+                    live:*)
+                        name="${PICKED_ID#live:}"
+                        if [ "$("$CTL" list --kind variants --name "$name" | wc -l)" -gt 1 ]; then
+                            show_variants "$name"
+                        else
+                            "$CTL" set "$PICKED_ID"
+                        fi
+                        ;;
+                    *)
+                        "$CTL" set "$PICKED_ID"
+                        ;;
+                esac
+                return 0
+                ;;
+            10)
+                [ -n "$PICKED_ID" ] && "$CTL" favorite --toggle "$PICKED_ID"
+                ;;
+            *)
+                return 1
+                ;;
+        esac
+    done
+}
 
-pkill -f '^kitty .*bg-wallpaper' 2>/dev/null || true
-pkill -x swaybg 2>/dev/null || true
-rm -f "$HOME/.cache/animated_wallpaper"
-sleep 0.15
+show_variants() {
+    local name="$1"
+    local tsv input rc
+    IDS=()
+    load_favs
+    tsv="$(mktemp)"
+    input="$(mktemp)"
+    build_tsv_menu "$tsv" yes "‹ " list --kind variants --name "$name" > "$input"
+    while IFS=$'\t' read -r display id icon; do
+        IDS["$display"]="$id"
+    done < "$tsv"
+    run_pick "$input" "✨ $name"
+    rc=$?
+    rm -f "$tsv" "$input"
+    if [ "$rc" = 0 ] && [ -n "$PICKED_ID" ]; then
+        "$CTL" set "$PICKED_ID"
+    elif [ "$rc" = 10 ] && [ -n "$PICKED_ID" ]; then
+        "$CTL" favorite --toggle "$PICKED_ID"
+    fi
+    return 0
+}
 
-mkdir -p "$(dirname "$CACHE")"
-printf '%s' "$WALL" > "$CACHE"
-swaybg -i "$WALL" -m fill >/dev/null 2>&1 &
+show_categories() {
+    local dir="$HOME/Wallpapers/images"
+    local input rc
+    while true; do
+        IDS=()
+        input="$(mktemp)"
+        printf '%s\0icon\x1f%s\n' "Todas las imágenes" "folder-images" >> "$input"
+        IDS["Todas las imágenes"]="__all__"
+        if [ -d "$dir" ]; then
+            while IFS= read -r cat; do
+                [ -d "$cat" ] || continue
+                local label
+                label="$(basename "$cat")"
+                local count
+                count="$(find "$cat" -maxdepth 1 -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' -o -iname '*.svg' \) | wc -l)"
+                local display="📁 $label ($count)"
+                IDS["$display"]="$label"
+                printf '%s\0icon\x1f%s\n' "$display" "folder" >> "$input"
+            done < <(find "$dir" -mindepth 1 -maxdepth 1 -type d | sort)
+        fi
+        run_pick "$input" "🖼 Categorías"
+        rc=$?
+        rm -f "$input"
+        case "$rc" in
+            0)
+                case "$PICKED_ID" in
+                    __all__) show_items images "🖼 Imágenes" ;;
+                    "") return 1 ;;
+                    *) show_items images "🖼 $PICKED_ID" --source "$PICKED_ID" ;;
+                esac
+                return 0
+                ;;
+            *) return 1 ;;
+        esac
+    done
+}
 
-notify-send "Fondo actualizado" "$NAME"
+rotation_menu() {
+    local tsv input rc source interval order status new_val
+    status="$("$CTL" rotate status)"
+    source="$(printf '%s\n' "$status" | sed -n 's/^origen: \([^ ]*\).*/\1/p')"
+    interval="$(printf '%s\n' "$status" | sed -n 's/^.*intervalo: \([^ ]*\).*/\1/p')"
+    order="$(printf '%s\n' "$status" | sed -n 's/^.*orden: \(.*\)$/\1/p')"
+    [ -z "$source" ] && source="all"
+    [ -z "$interval" ] && interval="5m"
+    [ -z "$order" ] && order="shuffle"
+    while true; do
+        status="$("$CTL" rotate status)"
+        IDS=()
+        input="$(mktemp)"
+        local active
+        active="$(printf '%s\n' "$status" | sed -n 's/^rotación: //p')"
+        local action_label="▶ Activar rotación"
+        [ "$active" = "activa" ] && action_label="⏸ Detener rotación"
+        local entries=(
+            "$action_label|toggle|view-refresh"
+            "⏭ Siguiente imagen|next|go-next"
+            "📁 Origen: $source|source|folder"
+            "⏱ Intervalo: $interval|interval|appointment"
+            "🔀 Orden: $order|order|shuffle"
+            "← Volver|back|go-previous"
+        )
+        for entry in "${entries[@]}"; do
+            IFS='|' read -r label id icon <<< "$entry"
+            IDS["$label"]="$id"
+            printf '%s\0icon\x1f%s\n' "$label" "$icon" >> "$input"
+        done
+        run_pick "$input" "🔄 Rotación automática" "$status"
+        rc=$?
+        rm -f "$input"
+        case "$rc" in
+            0)
+                case "$PICKED_ID" in
+                    back|"") return 0 ;;
+                    toggle)
+                        if [ "$active" = "activa" ]; then
+                            "$CTL" rotate stop
+                        else
+                            "$CTL" rotate start --source "$source" --interval "$interval" --order "$order"
+                        fi
+                        ;;
+                    next) "$CTL" rotate next ;;
+                    source)
+                        new_val="$(pick_option "📁 Origen" "Todo|all|folder-images" "Favoritos|favorites|starred" "$status")" && [ -n "$new_val" ] && source="$new_val"
+                        ;;
+                    interval)
+                        new_val="$(pick_option "⏱ Intervalo" "1m|1m|appointment" "5m|5m|appointment" "10m|10m|appointment" "30m|30m|appointment" "1h|1h|appointment" "$status")" && [ -n "$new_val" ] && interval="$new_val"
+                        ;;
+                    order)
+                        new_val="$(pick_option "🔀 Orden" "Aleatorio|shuffle|shuffle" "Secuencial|sequential|go-down" "$status")" && [ -n "$new_val" ] && order="$new_val"
+                        ;;
+                esac
+                ;;
+            *) return 0 ;;
+        esac
+    done
+}
+
+pick_option() {
+    local title="$1" status="$2"
+    shift 2
+    local input rc
+    IDS=()
+    input="$(mktemp)"
+    for entry in "$@"; do
+        IFS='|' read -r label id icon <<< "$entry"
+        IDS["$label"]="$id"
+        printf '%s\0icon\x1f%s\n' "$label" "$icon" >> "$input"
+    done
+    run_pick "$input" "$title" "$status"
+    rc=$?
+    rm -f "$input"
+    if [ "$rc" = 0 ]; then
+        printf '%s' "$PICKED_ID"
+        return 0
+    fi
+    return 1
+}
+
+main_menu() {
+    local input rc
+    while true; do
+        IDS=()
+        input="$(mktemp)"
+        local entries=(
+            "🖼 Imágenes|images|folder-images"
+            "⭐ Favoritos|favorites|starred"
+            "🔄 Rotación automática|rotation|view-refresh"
+            "✨ Fondos animados|live|utilities-terminal"
+            "⏹ Fondo estático|static|process-stop"
+        )
+        for entry in "${entries[@]}"; do
+            IFS='|' read -r label id icon <<< "$entry"
+            IDS["$label"]="$id"
+            printf '%s\0icon\x1f%s\n' "$label" "$icon" >> "$input"
+        done
+        run_pick "$input" "󰸉 Wallpaper" "$("$CTL" rotate status)"
+        rc=$?
+        rm -f "$input"
+        case "$rc" in
+            0)
+                case "$PICKED_ID" in
+                    images) show_categories ;;
+                    favorites) show_items favorites "⭐ Favoritos" ;;
+                    rotation) rotation_menu ;;
+                    live) show_items live "✨ Fondos animados" ;;
+                    static) "$CTL" stop ;;
+                esac
+                return 0
+                ;;
+            *) return 0 ;;
+        esac
+    done
+}
+
+main_menu

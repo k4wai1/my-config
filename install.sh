@@ -95,8 +95,33 @@ link_path "$DOTFILES/btop/themes/catppuccin_mocha.theme" "$CONFIG/btop/themes/ca
 link_path "$DOTFILES/btop/btop.conf" "$CONFIG/btop/btop.conf"
 link_path "$DOTFILES/cava/config" "$CONFIG/cava/config"
 
+seed_wallpapers() {
+    local root="$HOME/Wallpapers" repo="$DOTFILES/wallpapers" old="$HOME/Pictures/Wallpapers"
+    mkdir -p "$root/images" "$root/live"
+    [ -d "$repo/images" ] && cp -rn "$repo/images/." "$root/images/" 2>/dev/null || true
+    [ -d "$repo/live" ] && cp -rn "$repo/live/." "$root/live/" 2>/dev/null || true
+    if [ -d "$old" ]; then
+        mkdir -p "$root/images/migradas"
+        while IFS= read -r -d '' src; do
+            name="$(basename "$src")"
+            dup=0
+            while IFS= read -r -d '' dst; do
+                if [ "$(basename "$dst")" = "$name" ] && cmp -s "$src" "$dst"; then
+                    dup=1
+                    break
+                fi
+            done < <(find "$root/images" -mindepth 2 -type f -print0)
+            [ "$dup" = 1 ] && continue
+            cp -n "$src" "$root/images/migradas/" 2>/dev/null || true
+        done < <(find "$old" -maxdepth 2 -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' -o -iname '*.svg' \) -print0)
+    fi
+    echo "==> Fondos preparados en $root"
+}
+
+seed_wallpapers
+
 echo "==> Ajustando permisos"
-chmod +x "$DOTFILES"/mango/scripts/*.sh
+chmod +x "$DOTFILES"/mango/scripts/*.sh "$DOTFILES/mango/scripts/wallpaperctl"
 chmod +x "$DOTFILES"/waybar/scripts/*.sh
 chmod +x "$DOTFILES/install.sh" "$DOTFILES/make_share_zip.sh" "$HOME/.dotfiles_rebuild.sh"
 

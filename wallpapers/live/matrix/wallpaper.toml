@@ -1,0 +1,22 @@
+schema = 1
+name = "Matrix Animada"
+description = "Lluvia de código estilo Matrix"
+icon = "utilities-terminal"
+preview = "preview.png"
+runtime = "kitty-panel"
+command = ["cmatrix", "-b", "-u", "7", "-C", "magenta"]
+requires = ["cmatrix", "kitty"]
+unset = ["NO_COLOR"]
+env = { COLORTERM = "truecolor" }
+
+[variants.magenta]
+label = "Magenta"
+command = ["cmatrix", "-b", "-u", "7", "-C", "magenta"]
+
+[variants.verde]
+label = "Verde clásico"
+command = ["cmatrix", "-b", "-u", "7", "-C", "green"]
+
+[variants.cian]
+label = "Cian"
+command = ["cmatrix", "-b", "-u", "7", "-C", "cyan"]

@@ -1,0 +1,651 @@
+#!/usr/bin/env python3
+import argparse
+import json
+import os
+import random
+import re
+import shutil
+import signal
+import subprocess
+import sys
+import time
+import tomllib
+from pathlib import Path
+
+HOME = Path.home()
+WALLPAPERS = HOME / "Wallpapers"
+IMAGES = WALLPAPERS / "images"
+LIVE = WALLPAPERS / "live"
+STATE_DIR = Path(os.environ.get("XDG_STATE_HOME", str(HOME / ".local" / "state"))) / "wallpaper"
+STATE_FILE = STATE_DIR / "state.json"
+FAVORITES_FILE = STATE_DIR / "favorites"
+CACHE = Path(os.environ.get("XDG_CACHE_HOME", str(HOME / ".cache"))) / "wallpapers"
+CURRENT_CACHE = HOME / ".cache" / "current_wallpaper"
+IMAGE_EXT = {".png", ".jpg", ".jpeg", ".webp", ".svg"}
+INTERVALS = {"1m": 60, "5m": 300, "10m": 600, "30m": 1800, "1h": 3600}
+VARIANT_ID = re.compile(r"^[a-z0-9_-]+$")
+PANEL_CMD = re.compile(rb"^kitty .*bg-wallpaper")
+DAEMON_CMD = re.compile(rb"wallpaperctl .*_rotate_loop")
+
+
+def notify(title, body=""):
+    try:
+        subprocess.run(["notify-send", title, body], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except OSError:
+        pass
+
+
+def load_state():
+    base = {
+        "mode": "static",
+        "image": None,
+        "live": None,
+        "rotation": {
+            "enabled": False,
+            "source": "all",
+            "interval_seconds": 300,
+            "order": "shuffle",
+            "pid": None,
+            "index": 0,
+        },
+    }
+    if STATE_FILE.is_file():
+        try:
+            saved = json.loads(STATE_FILE.read_text())
+            if isinstance(saved, dict):
+                base.update(saved)
+                if isinstance(saved.get("rotation"), dict):
+                    base["rotation"].update(saved["rotation"])
+        except (OSError, ValueError):
+            pass
+    return base
+
+
+def save_state(state):
+    STATE_DIR.mkdir(parents=True, exist_ok=True)
+    tmp = STATE_FILE.with_suffix(".tmp")
+    tmp.write_text(json.dumps(state, indent=2, sort_keys=True) + "\n")
+    tmp.replace(STATE_FILE)
+
+
+def load_favorites():
+    if FAVORITES_FILE.is_file():
+        try:
+            data = json.loads(FAVORITES_FILE.read_text())
+            if isinstance(data, list):
+                return [str(item) for item in data]
+        except (OSError, ValueError):
+            pass
+    return []
+
+
+def save_favorites(items):
+    STATE_DIR.mkdir(parents=True, exist_ok=True)
+    FAVORITES_FILE.write_text(json.dumps(sorted(set(items)), indent=2) + "\n")
+
+
+def safe_relative(rel):
+    joined = (WALLPAPERS / rel).resolve()
+    try:
+        joined.relative_to(WALLPAPERS.resolve())
+    except ValueError as exc:
+        raise ValueError(f"ruta fuera de ~/Wallpapers: {rel}") from exc
+    return joined
+
+
+def image_items():
+    if not IMAGES.is_dir():
+        return []
+    items = []
+    for path in sorted(IMAGES.rglob("*")):
+        if path.is_file() and path.suffix.lower() in IMAGE_EXT:
+            rel = path.relative_to(WALLPAPERS).as_posix()
+            label = path.relative_to(IMAGES).as_posix()
+            items.append((rel, label, path))
+    return items
+
+
+def image_ids():
+    return {rel for rel, _, _ in image_items()}
+
+
+def resolve_wallpaper(path):
+    if path.suffix.lower() != ".svg":
+        return path
+    CACHE.mkdir(parents=True, exist_ok=True)
+    output = CACHE / (path.stem + ".png")
+    if output.is_file() and output.stat().st_mtime >= path.stat().st_mtime:
+        return output
+    for cmd in (
+        ["rsvg-convert", "-w", "1920", "-o", str(output), str(path)],
+        ["magick", str(path), "-resize", "1920x1080", str(output)],
+        ["convert", str(path), "-resize", "1920x1080", str(output)],
+    ):
+        if shutil.which(cmd[0]):
+            result = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            if result.returncode == 0 and output.is_file():
+                return output
+            output.unlink(missing_ok=True)
+    raise RuntimeError(f"no se pudo convertir SVG: {path}")
+
+
+def parse_manifest(path):
+    with path.open("rb") as handle:
+        data = tomllib.load(handle)
+    if data.get("schema") != 1:
+        raise ValueError(f"schema debe ser 1: {path}")
+    for key in ("name", "runtime", "command"):
+        if key not in data:
+            raise ValueError(f"falta '{key}' en {path}")
+    if not isinstance(data["name"], str) or not data["name"].strip():
+        raise ValueError(f"'name' inválido en {path}")
+    if data["runtime"] not in ("kitty-panel", "swaybg", "command"):
+        raise ValueError(f"runtime no soportado en {path}: {data['runtime']}")
+    command = data["command"]
+    if not isinstance(command, list) or not command or not all(isinstance(x, str) for x in command):
+        raise ValueError(f"'command' debe ser lista argv en {path}")
+    for key in ("requires", "unset"):
+        if key in data and (not isinstance(data[key], list) or not all(isinstance(x, str) for x in data[key])):
+            raise ValueError(f"'{key}' debe ser lista de textos en {path}")
+    if "env" in data and not isinstance(data["env"], dict):
+        raise ValueError(f"'env' debe ser tabla en {path}")
+    variants = data.get("variants", {})
+    if not isinstance(variants, dict):
+        raise ValueError(f"'variants' debe ser tabla en {path}")
+    for vid, variant in variants.items():
+        if not VARIANT_ID.match(vid):
+            raise ValueError(f"id de variante inválido '{vid}' en {path}")
+        if not isinstance(variant, dict):
+            raise ValueError(f"variante '{vid}' inválida en {path}")
+        vcmd = variant.get("command", command)
+        if not isinstance(vcmd, list) or not vcmd or not all(isinstance(x, str) for x in vcmd):
+            raise ValueError(f"'command' de variante '{vid}' inválido en {path}")
+        variant["command"] = vcmd
+    data["path"] = path
+    data["variants"] = variants
+    return data
+
+
+def manifest_path(name):
+    if not re.match(r"^[A-Za-z0-9_-]+$", name):
+        raise ValueError(f"nombre de fondo inválido: {name}")
+    path = LIVE / name / "wallpaper.toml"
+    if not path.is_file():
+        raise ValueError(f"no existe manifiesto: {path}")
+    return path
+
+
+def load_manifest(name):
+    return parse_manifest(manifest_path(name))
+
+
+def live_items():
+    if not LIVE.is_dir():
+        return []
+    items = []
+    for path in sorted(LIVE.glob("*/wallpaper.toml")):
+        try:
+            data = parse_manifest(path)
+        except (OSError, ValueError, tomllib.TOMLDecodeError):
+            continue
+        icon = data.get("preview") or data.get("icon") or "utilities-terminal"
+        preview = path.parent / icon if data.get("preview") else icon
+        items.append(("live:" + path.parent.name, data["name"], str(preview), data))
+    return items
+
+
+def live_id_parts(target):
+    if not target.startswith("live:"):
+        target = "live:" + target
+    parts = target[5:].split(":")
+    if len(parts) > 2 or not all(parts):
+        raise ValueError(f"id de fondo animado inválido: {target}")
+    return parts[0], (parts[1] if len(parts) > 1 else None)
+
+
+def proc_cmdlines():
+    result = []
+    for entry in Path("/proc").iterdir():
+        if not entry.name.isdigit():
+            continue
+        try:
+            raw = (entry / "cmdline").read_bytes()
+        except OSError:
+            continue
+        if raw:
+            result.append((int(entry.name), raw.replace(b"\x00", b" ")))
+    return result
+
+
+def stop_live_panel():
+    count = 0
+    for pid, raw in proc_cmdlines():
+        if PANEL_CMD.search(raw):
+            try:
+                os.kill(pid, signal.SIGTERM)
+                count += 1
+            except OSError:
+                pass
+    if count:
+        time.sleep(0.2)
+    return count
+
+
+def stop_rotation_daemon():
+    state = load_state()
+    pids = set()
+    if state["rotation"].get("pid"):
+        pids.add(state["rotation"]["pid"])
+    for pid, raw in proc_cmdlines():
+        if DAEMON_CMD.search(raw):
+            pids.add(pid)
+    for pid in pids:
+        if pid == os.getpid():
+            continue
+        try:
+            os.kill(pid, signal.SIGTERM)
+        except OSError:
+            pass
+    state["rotation"]["enabled"] = False
+    state["rotation"]["pid"] = None
+    save_state(state)
+
+
+def spawn_bg(cmd, env=None):
+    return subprocess.Popen(cmd, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+
+
+def set_static_wallpaper(path):
+    subprocess.run(["pkill", "-x", "swaybg"], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    time.sleep(0.15)
+    resolved = str(resolve_wallpaper(path))
+    spawn_bg(["swaybg", "-i", resolved, "-m", "fill"])
+    CURRENT_CACHE.parent.mkdir(parents=True, exist_ok=True)
+    CURRENT_CACHE.write_text(resolved)
+    return resolved
+
+
+def apply_static(rel, stop_rotation=True, dry_run=False, mode="static"):
+    path = safe_relative(rel)
+    if not path.is_file() or path.suffix.lower() not in IMAGE_EXT:
+        raise ValueError(f"imagen no válida: {rel}")
+    if dry_run:
+        print(f"estático: {rel}")
+        return
+    if stop_rotation:
+        stop_rotation_daemon()
+    stop_live_panel()
+    resolved = set_static_wallpaper(path)
+    state = load_state()
+    state["mode"] = mode
+    state["image"] = rel
+    state["live"] = None
+    save_state(state)
+    print(f"Fondo: {Path(rel).name} -> {resolved}")
+
+
+def apply_live(name, variant=None, dry_run=False):
+    data = load_manifest(name)
+    if variant is not None:
+        if variant not in data["variants"]:
+            raise ValueError(f"variante desconocida '{variant}' en live:{name}")
+        entry = data["variants"][variant]
+    else:
+        entry = data
+    command = entry["command"]
+    requires = data.get("requires", [])
+    missing = [binname for binname in requires if not shutil.which(binname)]
+    if missing:
+        rel = restore_static()
+        if rel:
+            apply_static(rel)
+        raise ValueError(f"faltan binarios: {', '.join(missing)}")
+    if dry_run:
+        print(f"animado: live:{name}" + (f":{variant}" if variant else "") + " :: " + " ".join(command))
+        return
+    stop_rotation_daemon()
+    stop_live_panel()
+    subprocess.run(["pkill", "-x", "swaybg"], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    time.sleep(0.15)
+    env = os.environ.copy()
+    for key in data.get("unset", []):
+        env.pop(key, None)
+    for key, value in data.get("env", {}).items():
+        env[str(key)] = str(value)
+    runner = ["env"] + [f"-u{key}" for key in data.get("unset", [])] + [f"{key}={value}" for key, value in data.get("env", {}).items()] + command
+    cmd = ["kitty", "+kitten", "panel", "--edge=background", "--class=bg-wallpaper", "-o", "background_opacity=1.0", "-o", "background=#1e1e2e", "-o", "font_size=10"] + runner
+    spawn_bg(cmd, env=env)
+    state = load_state()
+    state["mode"] = "live"
+    state["live"] = {"name": name, "variant": variant}
+    save_state(state)
+    label = data["name"] + (f" · {entry.get('label', variant)}" if variant else "")
+    notify("Fondo animado", label)
+    print(f"Fondo animado: {label}")
+
+
+def is_panel_running():
+    return any(PANEL_CMD.search(raw) for _, raw in proc_cmdlines())
+
+
+def is_rotation_running():
+    pid = load_state()["rotation"].get("pid")
+    if pid and any(p == pid and DAEMON_CMD.search(raw) for p, raw in proc_cmdlines()):
+        return True
+    return any(DAEMON_CMD.search(raw) for _, raw in proc_cmdlines())
+
+
+def restore_static():
+    state = load_state()
+    candidates = [state.get("image")]
+    if CURRENT_CACHE.is_file():
+        cached = CURRENT_CACHE.read_text().strip()
+        if cached:
+            candidates.append(cached)
+    candidates.extend(item[0] for item in image_items())
+    for rel in candidates:
+        if not rel:
+            continue
+        path = Path(rel)
+        if not path.is_absolute():
+            path = WALLPAPERS / rel
+        try:
+            relative = path.resolve().relative_to(WALLPAPERS.resolve())
+        except (OSError, ValueError):
+            continue
+        full = WALLPAPERS / relative
+        if full.is_file() and full.suffix.lower() in IMAGE_EXT:
+            return relative.as_posix()
+    return None
+
+
+def toggle_live(target, dry_run=False):
+    name, variant = live_id_parts(target)
+    state = load_state()
+    active = state.get("live") or {}
+    if state["mode"] == "live" and active.get("name") == name and active.get("variant") == variant and not dry_run:
+        stop_live_panel()
+        rel = restore_static()
+        if rel:
+            apply_static(rel, stop_rotation=False)
+        else:
+            notify("Fondo animado detenido")
+        print("Fondo animado detenido")
+        return
+    apply_live(name, variant, dry_run=dry_run)
+
+
+def rotation_images(source):
+    all_items = [rel for rel, _, _ in image_items()]
+    if source == "all":
+        return all_items
+    if source == "favorites":
+        favs = set(load_favorites())
+        return [rel for rel in all_items if rel in favs]
+    prefix = "images/" + source.strip("/") + "/"
+    return [rel for rel in all_items if rel.startswith(prefix)]
+
+
+def pick_next(state):
+    rotation = state["rotation"]
+    source = rotation["source"]
+    images = rotation_images(source)
+    if not images:
+        raise ValueError(f"sin imágenes para rotar en '{source}'")
+    current = state.get("image")
+    if rotation["order"] == "shuffle":
+        options = [img for img in images if img != current] or images
+        return random.choice(options)
+    index = int(rotation.get("index", 0)) % len(images)
+    if current in images and images[index] == current:
+        index = (index + 1) % len(images)
+    rotation["index"] = index
+    return images[index]
+
+
+def rotate_loop():
+    state = load_state()
+    interval = max(30, int(state["rotation"].get("interval_seconds", 300)))
+    pid = os.getpid()
+    while True:
+        time.sleep(interval)
+        state = load_state()
+        if not state["rotation"].get("enabled") or state["rotation"].get("pid") != pid:
+            return
+        try:
+            rel = pick_next(state)
+            apply_static(rel, stop_rotation=False, mode="rotation")
+        except (OSError, ValueError, RuntimeError) as exc:
+            notify("Error de rotación", str(exc))
+
+
+def rotate_start(args, dry_run=False):
+    interval = INTERVALS.get(args.interval)
+    if not interval:
+        raise ValueError(f"intervalo inválido: {args.interval}")
+    if args.order not in ("shuffle", "sequential"):
+        raise ValueError(f"orden inválido: {args.order}")
+    images = rotation_images(args.source)
+    if not images:
+        raise ValueError(f"sin imágenes para rotar en '{args.source}'")
+    if dry_run:
+        print(f"rotación: source={args.source} interval={args.interval} order={args.order} imagenes={len(images)}")
+        return
+    stop_rotation_daemon()
+    stop_live_panel()
+    state = load_state()
+    state["mode"] = "rotation"
+    state["rotation"].update({"enabled": True, "source": args.source, "interval_seconds": interval, "order": args.order, "index": 0})
+    rel = pick_next(state)
+    apply_static(rel, stop_rotation=False, mode="rotation")
+    STATE_DIR.mkdir(parents=True, exist_ok=True)
+    log_path = STATE_DIR / "rotation.log"
+    with log_path.open("ab") as log:
+        proc = subprocess.Popen([sys.executable, str(Path(__file__).resolve()), "_rotate_loop"], stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True)
+    state["rotation"]["pid"] = proc.pid
+    save_state(state)
+    notify("Rotación activada", f"{args.source} · cada {args.interval}")
+    print(f"Rotación activa: {args.source}, cada {args.interval}, {len(images)} imágenes")
+
+
+def rotate_status():
+    state = load_state()
+    rotation = state["rotation"]
+    interval = next((name for name, secs in INTERVALS.items() if secs == rotation.get("interval_seconds")), str(rotation.get("interval_seconds")))
+    alive = False
+    if rotation.get("pid"):
+        try:
+            os.kill(rotation["pid"], 0)
+            alive = True
+        except OSError:
+            pass
+    print(f"modo: {state['mode']}")
+    print(f"rotación: {'activa' if rotation.get('enabled') and alive else 'detenida'}")
+    print(f"origen: {rotation.get('source')} · intervalo: {interval} · orden: {rotation.get('order')}")
+    print(f"imagen: {state.get('image') or '-'}")
+
+
+def validate_manifests(paths):
+    if paths:
+        targets = [Path(p) for p in paths]
+    elif LIVE.is_dir():
+        targets = sorted(LIVE.glob("*/wallpaper.toml"))
+    else:
+        targets = []
+    errors = 0
+    for path in targets:
+        try:
+            data = parse_manifest(path)
+            missing = [name for name in data.get("requires", []) if not shutil.which(name)]
+            variants = ", ".join(data["variants"]) or "-"
+            print(f"OK {path} [{data['runtime']}] variantes: {variants}")
+            if missing:
+                print(f"  aviso: faltan binarios: {', '.join(missing)}")
+        except (OSError, ValueError, tomllib.TOMLDecodeError) as exc:
+            print(f"ERROR {path}: {exc}")
+            errors += 1
+    return 1 if errors else 0
+
+
+def main():
+    parser = argparse.ArgumentParser(prog="wallpaperctl", description="Gestor de fondos de MangoWC")
+    sub = parser.add_subparsers(dest="cmd", required=True)
+
+    p_set = sub.add_parser("set", help="aplicar imagen o fondo animado")
+    p_set.add_argument("target")
+    p_set.add_argument("--dry-run", action="store_true")
+
+    p_toggle = sub.add_parser("toggle", help="alternar fondo animado")
+    p_toggle.add_argument("target")
+    p_toggle.add_argument("--dry-run", action="store_true")
+
+    p_fav = sub.add_parser("favorite", help="gestionar favoritos")
+    p_fav.add_argument("target", nargs="?")
+    p_fav.add_argument("--add", action="store_const", const="add", dest="flag")
+    p_fav.add_argument("--remove", action="store_const", const="remove", dest="flag")
+    p_fav.add_argument("--toggle", action="store_const", const="toggle", dest="flag")
+    p_fav.add_argument("--list", action="store_const", const="list", dest="flag")
+
+    p_list = sub.add_parser("list", help="listar elementos")
+    p_list.add_argument("--kind", choices=["images", "live", "variants", "favorites"], default="images")
+    p_list.add_argument("--name", help="nombre del fondo para --kind variants")
+    p_list.add_argument("--source", help="categoría para --kind images")
+    p_list.add_argument("--format", choices=["tsv", "json"], default="tsv")
+
+    p_validate = sub.add_parser("validate", help="validar manifiestos TOML")
+    p_validate.add_argument("paths", nargs="*")
+
+    p_rotate = sub.add_parser("rotate", help="rotación automática de imágenes")
+    rsub = p_rotate.add_subparsers(dest="action", required=True)
+    p_start = rsub.add_parser("start")
+    p_start.add_argument("--source", default="all")
+    p_start.add_argument("--interval", default="5m")
+    p_start.add_argument("--order", choices=["shuffle", "sequential"], default="shuffle")
+    p_start.add_argument("--dry-run", action="store_true")
+    rsub.add_parser("stop")
+    rsub.add_parser("next")
+    rsub.add_parser("status")
+
+    sub.add_parser("stop", help="detener animación/rotación y restaurar estático")
+    sub.add_parser("restore", help="restaurar modo guardado")
+    sub.add_parser("_rotate_loop", help=argparse.SUPPRESS)
+
+    args = parser.parse_args()
+    try:
+        if args.cmd == "set":
+            if args.target.startswith("live:") or (":" in args.target and not (WALLPAPERS / args.target).is_file()):
+                name, variant = live_id_parts(args.target)
+                apply_live(name, variant, dry_run=args.dry_run)
+            else:
+                apply_static(args.target, dry_run=args.dry_run)
+        elif args.cmd == "toggle":
+            toggle_live(args.target, dry_run=args.dry_run)
+        elif args.cmd == "favorite":
+            favs = load_favorites()
+            action = args.flag or "list"
+            if action == "list":
+                for item in favs:
+                    print(item)
+            else:
+                if not args.target:
+                    raise ValueError("falta el id")
+                if args.target.startswith("live:"):
+                    live_id_parts(args.target)
+                elif args.target not in image_ids():
+                    raise ValueError(f"id desconocido: {args.target}")
+                if action == "add":
+                    favs.append(args.target)
+                elif action == "remove":
+                    favs = [item for item in favs if item != args.target]
+                else:
+                    if args.target in favs:
+                        favs.remove(args.target)
+                    else:
+                        favs.append(args.target)
+                save_favorites(favs)
+                print("favorito:", "sí" if args.target in favs else "no", args.target)
+        elif args.cmd == "list":
+            rows = []
+            if args.kind == "images":
+                rows = [(rel, label, str(resolve_wallpaper(path))) for rel, label, path in image_items()]
+                if args.source:
+                    prefix = "images/" + args.source.strip("/") + "/"
+                    rows = [row for row in rows if row[0].startswith(prefix)]
+            elif args.kind == "live":
+                rows = [(ident, label, icon) for ident, label, icon, _ in live_items()]
+            elif args.kind == "variants":
+                if not args.name:
+                    raise ValueError("falta --name para listar variantes")
+                data = load_manifest(args.name)
+                base_icon = data.get("preview") or data.get("icon") or "utilities-terminal"
+                if data.get("preview"):
+                    base_icon = str(data["path"].parent / base_icon)
+                rows = [("live:" + args.name, "Predeterminado", base_icon)]
+                for vid, variant in data["variants"].items():
+                    icon = variant.get("preview") or variant.get("icon") or data.get("preview") or data.get("icon") or "utilities-terminal"
+                    if not str(icon).startswith("/"):
+                        icon = str(data["path"].parent / icon)
+                    rows.append((f"live:{args.name}:{vid}", variant.get("label", vid), icon))
+            elif args.kind == "favorites":
+                favs = set(load_favorites())
+                for rel, label, path in image_items():
+                    if rel in favs:
+                        rows.append((rel, label, str(resolve_wallpaper(path))))
+                for ident, label, icon, _ in live_items():
+                    if ident in favs:
+                        rows.append((ident, label, icon))
+            if args.format == "json":
+                print(json.dumps([{"id": ident, "label": label, "icon": icon} for ident, label, icon in rows], ensure_ascii=False, indent=2))
+            else:
+                for ident, label, icon in rows:
+                    print(f"{ident}\t{label}\t{icon}")
+        elif args.cmd == "validate":
+            return validate_manifests(args.paths)
+        elif args.cmd == "rotate":
+            if args.action == "start":
+                rotate_start(args, dry_run=args.dry_run)
+            elif args.action == "stop":
+                stop_rotation_daemon()
+                state = load_state()
+                state["mode"] = "static"
+                save_state(state)
+                print("Rotación detenida")
+            elif args.action == "next":
+                state = load_state()
+                rel = pick_next(state)
+                apply_static(rel, stop_rotation=False, mode="rotation")
+            elif args.action == "status":
+                rotate_status()
+        elif args.cmd == "stop":
+            stop_rotation_daemon()
+            stop_live_panel()
+            rel = restore_static()
+            if rel:
+                apply_static(rel, stop_rotation=False)
+            else:
+                notify("Fondo estático", "No hay imágenes disponibles")
+        elif args.cmd == "restore":
+            state = load_state()
+            if state["mode"] == "rotation" and state["rotation"].get("enabled"):
+                if not is_rotation_running():
+                    rotate_start(argparse.Namespace(source=state["rotation"]["source"], interval=next((k for k, v in INTERVALS.items() if v == state["rotation"]["interval_seconds"]), "5m"), order=state["rotation"]["order"]))
+            elif state["mode"] == "live" and state.get("live"):
+                if not is_panel_running():
+                    item = state["live"]
+                    apply_live(item["name"], item.get("variant"))
+            else:
+                rel = restore_static()
+                if rel:
+                    apply_static(rel, stop_rotation=False)
+        elif args.cmd == "_rotate_loop":
+            rotate_loop()
+        return 0
+    except (OSError, ValueError, RuntimeError, tomllib.TOMLDecodeError) as exc:
+        msg = str(exc)
+        notify("Error de fondo", msg)
+        print(f"error: {msg}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

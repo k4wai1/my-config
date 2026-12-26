@@ -1,0 +1,26 @@
+schema = 1
+name = "Clima Animado"
+description = "Clima ASCII animado con datos de Open-Meteo"
+icon = "weather-clear"
+preview = "preview.png"
+runtime = "kitty-panel"
+command = ["weathr", "--hide-hud", "--metric"]
+requires = ["weathr", "kitty"]
+unset = ["NO_COLOR"]
+env = { COLORTERM = "truecolor" }
+
+[variants.en_vivo]
+label = "Clima en vivo"
+command = ["weathr", "--hide-hud", "--metric"]
+
+[variants.lluvia]
+label = "Lluvia simulada"
+command = ["weathr", "--hide-hud", "--metric", "--simulate", "rain"]
+
+[variants.nieve]
+label = "Nieve nocturna"
+command = ["weathr", "--hide-hud", "--metric", "--simulate", "snow", "-n"]
+
+[variants.hojas]
+label = "Hojas de otoño"
+command = ["weathr", "--hide-hud", "--metric", "-l"]
