@@ -14,12 +14,12 @@
         "custom/music"
     ],
     "modules-center": [
-        "cpu",
-        "memory",
+        "custom/cpu",
+        "custom/ram",
         "custom/apt"
     ],
     "modules-right": [
-        "network",
+        "custom/net",
         "backlight",
         "pulseaudio",
         "battery"
@@ -39,10 +39,14 @@
     },
 
     "cava": {
-        "framerate": 20,
+        "framerate": 30,
         "sleep_timer": 3,
         "autosens": 1,
+        "sensitivity": 65,
         "bars": 14,
+        "lower_cutoff_freq": 50,
+        "higher_cutoff_freq": 10000,
+        "monstercat": true,
         "method": "pipewire",
         "source": "auto",
         "bar_delimiter": 0,
@@ -62,17 +66,21 @@
         "tooltip": false
     },
 
-    "cpu": {
-        "format": "󰻠 CPU\n{usage}%",
-        "interval": 4,
+    "custom/cpu": {
+        "exec": "~/.config/waybar/scripts/spark.sh cpu",
+        "return-type": "json",
+        "interval": 1,
+        "format": "{}",
         "on-click": "footclient -e btop",
         "justify": "center",
         "tooltip": false
     },
 
-    "memory": {
-        "format": "󰍛 RAM\n{percentage}%",
-        "interval": 4,
+    "custom/ram": {
+        "exec": "~/.config/waybar/scripts/spark.sh ram",
+        "return-type": "json",
+        "interval": 1,
+        "format": "{}",
         "on-click": "footclient -e btop",
         "justify": "center",
         "tooltip": false
@@ -87,11 +95,11 @@
         "tooltip": false
     },
 
-    "network": {
-        "interval": 4,
-        "format-wifi": "󰤨 {essid}\n󰇚 {bandwidthDownBytes}",
-        "format-ethernet": "󰈀 LAN\n󰇚 {bandwidthDownBytes}",
-        "format-disconnected": "󰤭 Offline",
+    "custom/net": {
+        "exec": "~/.config/waybar/scripts/net.sh",
+        "return-type": "json",
+        "interval": 1,
+        "format": "{}",
         "justify": "center",
         "tooltip": false
     },

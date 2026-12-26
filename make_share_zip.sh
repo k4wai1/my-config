@@ -12,12 +12,14 @@ zip -0 -r "$OUT" \
     make_share_zip.sh \
     mango \
     waybar \
+    vitbar \
     rofi \
     mako \
     foot \
     btop \
     cava \
     startpage \
-    wallpapers/svg
+    wallpapers/svg \
+    -x 'vitbar/build/*' 'vitbar/vitbar'
 
 echo "ZIP sin compresión creado: $OUT"

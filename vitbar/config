@@ -1,0 +1,64 @@
+# ==========================================================
+#  vitbar - bar Wayland minimalista (pixman + fcft + wl_shm)
+#  Inspirada en dwlb, pensada para MangoWC / wlroots en Void
+# ==========================================================
+
+# Geometria (px logicos)
+width = 170
+margin_top = 12
+margin_right = 10
+margin_bottom = 12
+margin_left = 12
+padding_top = 8
+padding_bottom = 8
+capsule_margin_x = 10
+capsule_gap = 8
+radius = 16
+capsule_radius = 12
+continuous_radius = 14
+
+# Reservar espacio en el borde izquierdo (1) o flotar encima (0)
+reserve_space = 1
+
+# Tipografia (Nerd Font) y tamanos
+font = JetBrainsMono Nerd Font
+font_small = 9
+font_med = 10
+font_big = 20
+
+# Salida de video (vacio = primera salida detectada)
+output =
+
+# Orden de modulos por grupos (top / center / bottom)
+modules_top = launcher clock cava music
+modules_center = cpu ram updates
+modules_bottom = net backlight volume battery
+
+# --- Acciones por modulo -----------------------------------
+launcher_click = rofi -show drun
+launcher_right = ~/.config/mango/scripts/wallpaper_selector.sh
+music_click = playerctl play-pause
+music_right = playerctl next
+music_scroll_up = playerctl previous
+music_scroll_down = playerctl next
+cpu_click = footclient -e btop
+ram_click = footclient -e btop
+updates_click = footclient -e sh -c 'sudo xbps-install -Su; echo; printf "Presiona Enter para salir..."; read'
+volume_click = pavucontrol
+volume_scroll_up = sh -c 'pactl set-sink-volume @DEFAULT_SINK@ +5% 2>/dev/null || wpctl set-volume -l 1.5 @DEFAULT_AUDIO_SINK@ 5%+ 2>/dev/null || amixer -q sset Master 5%+ 2>/dev/null'
+volume_scroll_down = sh -c 'pactl set-sink-volume @DEFAULT_SINK@ -5% 2>/dev/null || wpctl set-volume -l 1.5 @DEFAULT_AUDIO_SINK@ 5%- 2>/dev/null || amixer -q sset Master 5%- 2>/dev/null'
+backlight_scroll_up = brightnessctl set +5%
+backlight_scroll_down = brightnessctl set 5%-
+
+# --- Comandos de datos -------------------------------------
+cava_cmd = cava -p ~/.config/vitbar/cava.conf
+cava_bars = 14
+music_cmd = playerctl metadata --format '{{status}}|{{artist}}|{{title}}' 2>/dev/null
+volume_cmd = sh -c 'if pactl get-sink-volume @DEFAULT_SINK@ >/dev/null 2>&1; then pactl get-sink-volume @DEFAULT_SINK@ | head -n1; pactl get-sink-mute @DEFAULT_SINK@ | head -n1; elif command -v wpctl >/dev/null 2>&1 && wpctl get-volume @DEFAULT_AUDIO_SINK@ >/dev/null 2>&1; then wpctl get-volume @DEFAULT_AUDIO_SINK@; elif command -v amixer >/dev/null 2>&1; then amixer sget Master 2>/dev/null; fi'
+updates_cmd = sh -c 'xbps-install -un 2>/dev/null | grep -c .'
+
+# --- Intervalos (segundos) ---------------------------------
+interval_metrics = 1
+interval_music = 2
+interval_volume = 2
+interval_updates = 3600

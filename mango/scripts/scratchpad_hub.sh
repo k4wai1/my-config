@@ -19,7 +19,7 @@ case "$ELECCION" in
         footclient -e cava
         ;;
     "󰉋 Gestor de Archivos Rápido")
-        pcmanfm-qt
+        luciole
         ;;
     "󰂚 Limpiar Notificaciones")
         makoctl dismiss -a

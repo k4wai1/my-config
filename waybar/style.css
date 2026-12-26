@@ -9,10 +9,10 @@ window#waybar {
 }
 
 #custom-music,
-#cpu,
-#memory,
+#custom-cpu,
+#custom-ram,
 #custom-apt,
-#network,
+#custom-net,
 #backlight,
 #pulseaudio,
 #battery {
@@ -62,13 +62,13 @@ window#waybar {
 }
 
 /* CPU */
-#cpu {
+#custom-cpu {
     background: linear-gradient(135deg, #89dceb, #6eaebd);
     font-size: 11px;
 }
 
 /* RAM */
-#memory {
+#custom-ram {
     background: linear-gradient(135deg, #a6e3a1, #84ba89);
     font-size: 11px;
 }
@@ -85,9 +85,10 @@ window#waybar {
 }
 
 /* Red */
-#network {
+#custom-net {
     background: linear-gradient(135deg, #cba6f7, #a482cc);
     font-size: 11px;
+    letter-spacing: 0px;
 }
 
 /* Brillo */
@@ -118,10 +119,10 @@ window#waybar {
 /* Brillo al pasar el cursor */
 #custom-launcher:hover,
 #custom-music:hover,
-#cpu:hover,
-#memory:hover,
+#custom-cpu:hover,
+#custom-ram:hover,
 #custom-apt:hover,
-#network:hover,
+#custom-net:hover,
 #backlight:hover,
 #pulseaudio:hover,
 #battery:hover {

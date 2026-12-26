@@ -35,6 +35,22 @@ link_path() {
     echo "    enlazado: $target -> $source"
 }
 
+install_vitbar() {
+    echo "==> Compilando vitbar"
+    if command -v pkg-config >/dev/null 2>&1 &&
+       pkg-config --exists pixman-1 wayland-client wayland-cursor fcft fontconfig 2>/dev/null &&
+       make -C "$DOTFILES/vitbar" >/dev/null 2>&1; then
+        make -C "$DOTFILES/vitbar" install PREFIX="$HOME/.local" >/dev/null
+        echo "    vitbar instalado en $HOME/.local/bin/vitbar"
+    elif [ -x "$DOTFILES/vitbar/vitbar" ]; then
+        install -Dm755 "$DOTFILES/vitbar/vitbar" "$HOME/.local/bin/vitbar"
+        echo "    usando binario vitbar precompilado en $HOME/.local/bin/vitbar"
+    else
+        echo "    aviso: no se pudo compilar vitbar."
+        echo "    instala: pixman-devel wayland-devel wayland-protocols fcft-devel fontconfig-devel"
+    fi
+}
+
 generate_config() {
     local profile="$1"
     local output="$2"
@@ -70,6 +86,7 @@ chmod +x "$HOME/.dotfiles_rebuild.sh"
 echo "==> Creando enlaces simbólicos"
 link_path "$DOTFILES/mango/scripts" "$CONFIG/mango/scripts"
 link_path "$DOTFILES/waybar" "$CONFIG/waybar"
+link_path "$DOTFILES/vitbar" "$CONFIG/vitbar"
 link_path "$DOTFILES/rofi" "$CONFIG/rofi"
 link_path "$DOTFILES/mako" "$CONFIG/mako"
 link_path "$DOTFILES/foot" "$CONFIG/foot"
@@ -82,5 +99,7 @@ echo "==> Ajustando permisos"
 chmod +x "$DOTFILES"/mango/scripts/*.sh
 chmod +x "$DOTFILES"/waybar/scripts/*.sh
 chmod +x "$DOTFILES/install.sh" "$DOTFILES/make_share_zip.sh" "$HOME/.dotfiles_rebuild.sh"
+
+install_vitbar
 
 echo "==> Instalación completa. Reinicia MangoWC o pulsa SUPER+r."
