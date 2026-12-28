@@ -121,7 +121,7 @@ Comando de verificación rápida del estado:
 ```sh
 cd ~/my-config
 git status --short
-grep -c '^bind=' mango/config.base.conf              # 68
+grep -c '^bind=' mango/config.base.conf              # 69
 readlink themes/active                               # dark-pastel-neon.sh
 pgrep -af 'vitbar|mango|mako|mako_watchdog'
 ```

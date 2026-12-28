@@ -13,7 +13,7 @@ sudo xbps-install -Sy \
   cava playerctl mpv mpv-mpris ffmpeg \
   fuzzel rofi mako foot btop swaybg \
   grim slurp ImageMagick chafa fzf wl-clipboard gh jq librsvg libnotify zip \
-  wf-recorder
+  wf-recorder cliphist starship
 ```
 
 `fuzzel` es el lanzador principal (`ALT+d`, clic en `vitbar`, panel rápido y menús
@@ -66,7 +66,7 @@ sudo usermod -aG video "$USER"
 | `playerctl` | Lectura de estado/metadatos MPRIS para el módulo de música |
 | `mpv` | Reproductor usado por `gophertube` |
 | `mpv-mpris` | Plugin que expone `mpv` por MPRIS |
-| `ffmpeg` | Grabación de pantalla (`screen_record.sh`, con `grim`) y pruebas de audio (`sine`) |
+| `ffmpeg` | Fallback de grabación (`screen_record.sh`, con `grim`) y pruebas de audio (`sine`) |
 | `gophertube` (`/usr/local/bin/gophertube`) | Front-end de YouTube sobre `mpv` + `fzf` + `chafa` |
 
 `mpv` necesita el plugin MPRIS enlazado en su configuración de usuario
@@ -109,7 +109,9 @@ caché de GitHub queda en `~/.cache/vitbar/github.txt` (TTL por defecto
 | `foot` (`footclient`) | Terminal (`foot --server` en autostart) |
 | `btop` | Monitor de recursos con tema `active.theme` |
 | `swaybg` | Fondos de pantalla (vía scripts de Mango) |
-| `wl-clipboard` (`wl-copy`, `wl-paste`) | Portapapeles Wayland |
+| `wl-clipboard` (`wl-copy`, `wl-paste`) | Portapapeles Wayland y watchers de historial |
+| `cliphist` | Historial del portapapeles (`ALT+v` → `clipboard_menu.sh`, watchers en `autostart.sh`) |
+| `starship` | Prompt minimalista con `[palettes.active]` sincronizada por `theme_apply.sh` |
 | `xorg-server-xwayland` | Compatibilidad con apps X11 |
 | `xbps` (`xbps-install`, `xbps-install -un`) | Gestor de paquetes y módulo de actualizaciones |
 
@@ -123,6 +125,19 @@ caché de GitHub queda en `~/.cache/vitbar/github.txt` (TTL por defecto
 | `chafa` | Previsualización de miniaturas en `gophertube`/terminal |
 | `fzf` | Búsqueda interactiva en `gophertube` |
 | `xbps` (`xbps-install -un`) | Módulo de actualizaciones y `xbps-install -Su` |
+
+## GTK / Qt / iconos y cursores
+
+| Paquete / recurso | Uso |
+| --- | --- |
+| `adwaita-icon-theme` (`Adwaita`, `Adwaita-dark`) | Iconos y tema GTK oscuro por defecto (`gtk/gtk-3.0/settings.ini`, `gtk/gtk-4.0/settings.ini`, `qt/*/*.conf`) |
+| `Layan-cursors` (`~/.icons/Layan-cursors`) | Cursor Wayland/XWayland y GTK; `XCURSOR_THEME=Layan-cursors`, `XCURSOR_SIZE=24` exportados en `autostart.sh` |
+| `JetBrainsMono Nerd Font` | Fuente de GTK, Qt y `vitbar` |
+| `qt5ct`, `qt6ct` | Opcionales: herramientas de tema Qt; `QT_QPA_PLATFORMTHEME=qt5ct` se exporta en `autostart.sh` y se leen `qt/qt5ct/qt5ct.conf` / `qt/qt6ct/qt6ct.conf` |
+
+`install.sh` enlaza `gtk/gtk-3.0`, `gtk/gtk-4.0`, `qt/qt5ct`, `qt/qt6ct` y
+`starship/starship.toml` en `~/.config` con respaldo en
+`~/.config/backup_pre_dotfiles/`.
 
 ## Aplicaciones y opcionales
 

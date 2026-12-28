@@ -6,9 +6,9 @@ configuration {
 
 * {
     font: "JetBrains Mono, FiraCode Nerd Font 10";
-    background-color: #1e1e2ed9;
-    text-color: #cdd6f4;
-    border-color: #89dceb;
+    background-color: #24283bd9;
+    text-color: #c0caf5;
+    border-color: #7dcfff;
     border-radius: 12px;
     border-width: 2px;
     spacing: 6px;
@@ -20,8 +20,8 @@ window {
     width: 580px;
     border: 2px;
     border-radius: 16px;
-    border-color: #89dceb;
-    background-color: #1e1e2ed9;
+    border-color: #7dcfff;
+    background-color: #24283bd9;
     padding: 10px;
 }
 
@@ -31,21 +31,21 @@ mainbox {
 }
 
 inputbar {
-    background-color: #313244;
-    text-color: #cdd6f4;
+    background-color: #414868;
+    text-color: #c0caf5;
     border-radius: 8px;
     padding: 8px 12px;
     spacing: 8px;
 }
 
 prompt {
-    text-color: #89dceb;
+    text-color: #7dcfff;
 }
 
 entry {
     placeholder: "Elige un fondo...";
-    placeholder-color: #bac2de99;
-    text-color: #cdd6f4;
+    placeholder-color: #a9b1d699;
+    text-color: #c0caf5;
 }
 
 listview {
@@ -62,7 +62,7 @@ element {
     padding: 12px;
     border-radius: 12px;
     spacing: 8px;
-    text-color: #cdd6f4;
+    text-color: #c0caf5;
     background-color: transparent;
 }
 
@@ -75,14 +75,14 @@ element-icon {
 element-text {
     horizontal-align: 0.5;
     vertical-align: 0.5;
-    text-color: #cdd6f4;
+    text-color: #c0caf5;
 }
 
 element selected {
-    background-color: #313244;
-    text-color: #f5c2e7;
+    background-color: #414868;
+    text-color: #bb9af7;
 }
 
 element selected element-text {
-    text-color: #f5c2e7;
+    text-color: #bb9af7;
 }

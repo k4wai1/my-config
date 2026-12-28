@@ -2,6 +2,10 @@
 set -u
 unset NO_COLOR
 
+export XCURSOR_THEME=Layan-cursors
+export XCURSOR_SIZE=24
+export QT_QPA_PLATFORMTHEME="${QT_QPA_PLATFORMTHEME:-qt5ct}"
+
 SCRIPT_PATH="$(readlink -f "${BASH_SOURCE[0]}")"
 SCRIPT_DIR="$(dirname "$SCRIPT_PATH")"
 
@@ -22,6 +26,13 @@ if [ -x "$HOME/.local/bin/vitbar" ] || command -v vitbar >/dev/null 2>&1; then
     pgrep -x vitbar >/dev/null 2>&1 || "$VITBAR_BIN" &
 else
     pgrep -x waybar >/dev/null 2>&1 || waybar &
+fi
+
+if command -v cliphist >/dev/null 2>&1; then
+    pgrep -f '^wl-paste --type text --watch cliphist store' >/dev/null 2>&1 || \
+        wl-paste --type text --watch cliphist store >/dev/null 2>&1 &
+    pgrep -f '^wl-paste --type image --watch cliphist store' >/dev/null 2>&1 || \
+        wl-paste --type image --watch cliphist store >/dev/null 2>&1 &
 fi
 
 "$SCRIPT_DIR/wallpaperctl" restore >/dev/null 2>&1 &

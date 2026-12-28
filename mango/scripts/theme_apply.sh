@@ -332,7 +332,24 @@ if command -v pkill >/dev/null 2>&1; then
     pkill -HUP -x vitbar 2>/dev/null || true
 fi
 
-# 10. Reconstruir y recargar MangoWC
+# 10. starship
+STARSHIP_TOML="$REPO/starship/starship.toml"
+if [ -f "$STARSHIP_TOML" ]; then
+    sed -i \
+        -e "s/^bg = \"#[0-9a-fA-F]\{6\}\"$/bg = \"#${BG_ALT}\"/" \
+        -e "s/^surface = \"#[0-9a-fA-F]\{6\}\"$/surface = \"#${SURFACE}\"/" \
+        -e "s/^text = \"#[0-9a-fA-F]\{6\}\"$/text = \"#${FG}\"/" \
+        -e "s/^subtext = \"#[0-9a-fA-F]\{6\}\"$/subtext = \"#${FG_SUB}\"/" \
+        -e "s/^bright = \"#[0-9a-fA-F]\{6\}\"$/bright = \"#${FG_BRIGHT}\"/" \
+        -e "s/^primary = \"#[0-9a-fA-F]\{6\}\"$/primary = \"#${ACCENT_PRIMARY}\"/" \
+        -e "s/^secondary = \"#[0-9a-fA-F]\{6\}\"$/secondary = \"#${ACCENT_SECONDARY}\"/" \
+        -e "s/^ok = \"#[0-9a-fA-F]\{6\}\"$/ok = \"#${ACCENT_OK}\"/" \
+        -e "s/^focus = \"#[0-9a-fA-F]\{6\}\"$/focus = \"#${ACCENT_FOCUS}\"/" \
+        -e "s/^crit = \"#[0-9a-fA-F]\{6\}\"$/crit = \"#${ACCENT_CRIT}\"/" \
+        "$STARSHIP_TOML"
+fi
+
+# 11. Reconstruir y recargar MangoWC
 if [ -x "$HOME/.dotfiles_rebuild.sh" ]; then
     "$HOME/.dotfiles_rebuild.sh" >/dev/null 2>&1 || true
 fi

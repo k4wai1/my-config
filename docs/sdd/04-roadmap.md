@@ -173,7 +173,7 @@ Queda `P2-3` como limpieza opcional del fallback Waybar.
   debe elevar el consumo en reposo de forma medible ni romper la legibilidad
   del glass de `vitbar`.
 
-### P2-3 - Limpieza de Waybar fallback (opcional)
+### P2-3 - Limpieza de Waybar fallback (opcional, pendiente)
 
 - **Archivos**: `waybar/scripts/apt_check.sh`, `waybar/style.css`,
   `waybar/config.jsonc`.
@@ -183,6 +183,24 @@ Queda `P2-3` como limpieza opcional del fallback Waybar.
 - **Aceptación**: `custom/apt` deja de mostrar `OK` falso en Void, y el
   selector `ALT+w` no rompe la apariencia del tema activo.
 
+## P3 - Mejoras posteriores al cierre (completadas)
+
+- **P3-1 Historial de portapapeles**: `cliphist` + `fuzzel --dmenu` en
+  `mango/scripts/clipboard_menu.sh` (`ALT+v`, `# @cat:Sistema`), watchers
+  `wl-paste --type text|image --watch cliphist store` con dedup por `pgrep` en
+  `autostart.sh`, fallback `rofi -dmenu`. Pendiente instalar `cliphist`.
+- **P3-2 Coherencia GTK/Qt/iconos/cursores**: `gtk/gtk-3.0/settings.ini`,
+  `gtk/gtk-4.0/settings.ini`, `qt/qt5ct/qt5ct.conf`, `qt/qt6ct/qt6ct.conf`
+  (tema oscuro, `Adwaita`, `Layan-cursors` 24, `JetBrainsMono Nerd Font 10`),
+  exports `XCURSOR_THEME`, `XCURSOR_SIZE`, `QT_QPA_PLATFORMTHEME=qt5ct` en
+  `autostart.sh` y enlaces en `install.sh`. Pendiente instalar `qt5ct`/`qt6ct`.
+- **P3-3 Prompt `starship`**: `starship/starship.toml` minimalista con
+  `palette = "active"` + `[palettes.active]` actualizado por `theme_apply.sh` y
+  enlazado por `install.sh`. Pendiente instalar `starship`.
+- **P3-4 Tercer tema**: `themes/tokyo-night.sh` con acentos distintos para
+  validar todo el pipeline; Gate 3 recorre los 3 temas y deja
+  `themes/active -> dark-pastel-neon.sh`.
+
 ---
 
 ## Definition of Done del objetivo SDD
@@ -191,6 +209,6 @@ Queda `P2-3` como limpieza opcional del fallback Waybar.
    diverga.
 2. `theme_apply.sh` + `theme_menu.sh` cambian toda la estética desde
    `themes/active` sin recompilar `vitbar`.
-3. `ALT+h` documenta los 68 atajos leyendo la config generada.
-4. `03-verification-gates.md` pasa completo en ambos temas y deja
+3. `ALT+h` documenta los 69 atajos leyendo la config generada.
+4. `03-verification-gates.md` pasa completo en los 3 temas y deja
    `themes/active -> dark-pastel-neon.sh`.

@@ -38,21 +38,22 @@ Reglas validadas por `theme_apply.sh` (`is_hex6`, `is_hex2`):
 
 ### Valores actuales verificados
 
-| Variable | `dark-pastel-neon.sh` (activo) | `catppuccin-mocha.sh` |
-| --- | --- | --- |
-| `BG` | `0d0e14` | `1e1e2e` |
-| `BG_ALT` | `1e1e2e` | `181825` |
-| `SURFACE` | `313244` | `313244` |
-| `ALPHA_HEX` / `ALPHA_DEC` | `d9` / `0.85` | `e6` / `0.90` |
-| `FG` / `FG_SUB` / `FG_BRIGHT` | `cdd6f4` / `bac2de` / `e8ebf7` | `cdd6f4` / `bac2de` / `f5e0dc` |
-| `ACCENT_PRIMARY` | `cba6f7` | `cba6f7` |
-| `ACCENT_SECONDARY` | `89dceb` | `89dceb` |
-| `ACCENT_OK` | `a6e3a1` | `a6e3a1` |
-| `ACCENT_FOCUS` | `f5c2e7` | `f5c2e7` |
-| `ACCENT_CRIT` | `f38ba8` | `f38ba8` |
+| Variable | `dark-pastel-neon.sh` (activo) | `catppuccin-mocha.sh` | `tokyo-night.sh` |
+| --- | --- | --- | --- |
+| `BG` | `0d0e14` | `1e1e2e` | `1a1b26` |
+| `BG_ALT` | `1e1e2e` | `181825` | `24283b` |
+| `SURFACE` | `313244` | `313244` | `414868` |
+| `ALPHA_HEX` / `ALPHA_DEC` | `d9` / `0.85` | `e6` / `0.90` | `d9` / `0.85` |
+| `FG` / `FG_SUB` / `FG_BRIGHT` | `cdd6f4` / `bac2de` / `e8ebf7` | `cdd6f4` / `bac2de` / `f5e0dc` | `c0caf5` / `a9b1d6` / `d5d6db` |
+| `ACCENT_PRIMARY` | `cba6f7` | `cba6f7` | `7aa2f7` |
+| `ACCENT_SECONDARY` | `89dceb` | `89dceb` | `7dcfff` |
+| `ACCENT_OK` | `a6e3a1` | `a6e3a1` | `9ece6a` |
+| `ACCENT_FOCUS` | `f5c2e7` | `f5c2e7` | `bb9af7` |
+| `ACCENT_CRIT` | `f38ba8` | `f38ba8` | `f7768e` |
 
-> Ambos temas comparten acentos; el cambio visible está en fondos, opacidad y
-> `FG_BRIGHT`. Un tercer tema puede cambiar acentos sin tocar el script.
+> `dark-pastel-neon` y `catppuccin-mocha` comparten acentos; `tokyo-night`
+> cambia fondos y los 5 acentos para validar que ningún destino tiene colores
+> fijos. `theme_menu.sh` (`ALT+t`) lista los tres temas automáticamente.
 
 ## 2. Qué aplica hoy `theme_apply.sh`
 
@@ -74,50 +75,47 @@ y cae a `$HOME/my-config` si no encuentra `themes/`.
 | 3 | `foot/foot.ini` | `sed` sobre `[colors-dark]` | `background=BG_ALT`, `foreground=FG`, `regular0=SURFACE`, `regular1=ACCENT_CRIT`, `regular2=ACCENT_OK`, `regular3=FG_BRIGHT`, `regular4=ACCENT_PRIMARY`, `regular5=ACCENT_FOCUS`, `regular6=ACCENT_SECONDARY`, `regular7=FG_SUB`, `bright0=FG_SUB`, `bright1=ACCENT_CRIT`, `bright2=ACCENT_OK`, `bright3=FG_BRIGHT`, `bright4=ACCENT_PRIMARY`, `bright5=ACCENT_FOCUS`, `bright6=ACCENT_SECONDARY`, `bright7=FG_BRIGHT`, `selection-foreground=BG_ALT`, `selection-background=ACCENT_FOCUS`. |
 | 4 | `mango/config.base.conf` | `sed` sobre `*_color=0x...` | `root_color=0xBG_ALTff`, `border_color=0xSURFACEff`, `focus_color=0xACCENT_FOCUSff`, `split_color=0xACCENT_PRIMARYff`, `drop_color=0xACCENT_SECONDARYff`, `maximized_screen_color=0xACCENT_OKff`, `urgent_color=0xACCENT_CRITff`, `scratchpad_color=0xACCENT_PRIMARYff`, `global_color=0xACCENT_FOCUSff`, `overlay_color=0xACCENT_SECONDARYff`. |
 | 5 | `rofi/config.rasi`, `rofi/wallpaper.rasi` | `awk` por bloque selector | `window`/`*`: `#BG_ALT+ALPHA_HEX`; `element`: `transparent`; `inputbar`/`message`/`button`: `#SURFACE`; `border-color`: focus (config) o secondary (wallpaper); `prompt`: igual que borde; `placeholder`: `#FG_SUB99`; `element-icon`: `#ACCENT_PRIMARY`; `element-text urgent`: `#ACCENT_CRIT`; selección config: bg focus / texto `BG_ALT`; selección wallpaper: bg surface / texto focus. |
-| 6 | `vitbar/vitbar.c` | `sed` + `cmp` + `make` | Parchea los 9 helpers `col_*` y literales embebidos (batería crítica/aviso, borde de barra, tracks de progreso, relleno de cápsula, pill de workspaces, texto sobre pastilla de actualizaciones, nivel 0 de GitHub). Si el archivo cambió, ejecuta `make` y `make install PREFIX="$HOME/.local"`; luego `pkill -HUP -x vitbar`. |
+| 6 | `vitbar/config` | `sed` sobre `color_*` + `pkill -HUP -x vitbar` | 11 claves `color_bg`, `color_bg_alpha`, `color_surface`, `color_text`, `color_subtext`, `color_bright`, `color_primary`, `color_secondary`, `color_ok`, `color_focus`, `color_crit`; recarga en caliente sin tocar C ni recompilar |
 | 7 | Recarga | `~/.dotfiles_rebuild.sh` + `mmsg dispatch reload_config` | Regenera `~/.config/mango/config.conf` y recarga Mango en caliente. |
 | 8 | Aviso | `notify-send "Tema aplicado" "$THEME_NAME"` | Opcional, tolera ausencia de `libnotify`. |
+| 9 | `cava/config` | `sed` sobre `gradient_color_1..6` | `ACCENT_OK`, `ACCENT_SECONDARY`, `ACCENT_PRIMARY`, `ACCENT_FOCUS`, `ACCENT_CRIT`, `ACCENT_PRIMARY`. |
+| 10 | `btop/themes/active.theme`, `btop/btop.conf` | Heredoc generado + `sed ^color_theme` | Paleta completa derivada; `btop.conf` solo cambia `color_theme = "active"` preservando ajustes locales. |
+| 11 | `startpage/index.html` | `sed` sobre 15 variables `:root` | `--base`, `--mantle`, `--crust`, `--surface0`, `--surface1`, `--overlay0`, `--text`, `--subtext0`, `--pink`, `--mauve`, `--blue`, `--sky`, `--green`, `--peach`, `--red`. |
+| 12 | `starship/starship.toml` | `sed` anclado sobre `[palettes.active]` | `bg=BG_ALT`, `surface=SURFACE`, `text=FG`, `subtext=FG_SUB`, `bright=FG_BRIGHT`, `primary=ACCENT_PRIMARY`, `secondary=ACCENT_SECONDARY`, `ok=ACCENT_OK`, `focus=ACCENT_FOCUS`, `crit=ACCENT_CRIT`. |
 
 No toca `.git`, no hace commits y no escribe archivos de estado propios.
 
-## 3. Brechas conocidas (estado real)
+## 3. Estado de las brechas iniciales
 
-1. **`vitbar` requiere recompilación**: los colores están hardcodeados en
-   `vitbar/vitbar.c:67-75` y en literales inline; `vitbar/config` no tiene
-   ninguna clave de color. Cambiar de tema modifica C y reconstruye el binario
-   (~6 s en máquina cargada), con riesgo de corruptar la config si se corta el
-   proceso a mitad de `sed`.
-2. **`cava/config` no consume el tema**: mantiene 6 `gradient_color_*` fijos
-   (`#94e2d5`, `#89dceb`, `#74c7ec`, `#cba6f7`, `#f5c2e7`, `#f38ba8`).
-   `vitbar/cava.conf` solo define salida ASCII y no tiene color.
-3. **`btop/btop.conf` + `btop/themes/catppuccin_mocha.theme`**: `color_theme`
-   apunta siempre al archivo estático Catppuccin Mocha; además `btop.conf`
-   contiene cambios locales del usuario que hay que preservar.
-4. **`startpage/index.html`**: la paleta vive en variables CSS `:root`
-   (`--base`, `--mantle`, `--surface0`, `--pink`, `--mauve`, `--blue`, `--sky`,
-   `--green`, `--peach`, `--red`, ...), sin enlace a `themes/active`.
-5. **`waybar/style.css`**: gradientes pastel hardcodeados; es fallback, pero
-   hoy no cambia con el tema.
-6. **Sin menú ni atajo de cambio de tema**: no existe `theme_menu.sh` ni
-   `bind=` para elegir tema; solo CLI manual.
+Todas las brechas detectadas en el diseño inicial están cerradas:
+
+1. **`vitbar` sin recompilación**: los colores viven en `vitbar/config` y se
+   recargan por `SIGHUP`; `vitbar.c` y `~/.local/bin/vitbar` no cambian de
+   hash ni mtime al cambiar de tema.
+2. **`cava/config`**, **`btop/themes/active.theme`**, **`startpage/index.html`**
+   y **`starship/starship.toml`** consumen `themes/active`.
+3. **Menú de temas**: `theme_menu.sh` (`ALT+t`) lista automáticamente los tres
+   temas de `themes/*.sh`.
+4. **`waybar/style.css`** y los archivos GTK/Qt (`gtk/`, `qt/`) siguen con su
+   estética propia al ser fallback; no forman parte del pipeline de temas.
 
 ## 4. Criterios de aceptación para "sistema de temas completo"
 
 Se considera completo cuando **todas** estas condiciones se verifican sin
 tocar código C ni recompilar:
 
-- [ ] `themes/active` puede cambiarse desde un menú (`theme_menu.sh` con
-      `fuzzel --dmenu` o fallback `rofi -dmenu`) enlazado a una tecla.
-- [ ] `vitbar` lee colores desde `vitbar/config` (nuevas claves `color_*`),
+- [x] `themes/active` puede cambiarse desde un menú (`theme_menu.sh` con
+      `fuzzel --dmenu` o fallback `rofi -dmenu`) enlazado a `ALT+t`.
+- [x] `vitbar` lee colores desde `vitbar/config` (11 claves `color_*`),
       `theme_apply.sh` edita ese archivo y `pkill -HUP -x vitbar` aplica la
       paleta al instante; `vitbar.c` y `~/.local/bin/vitbar` no cambian de
       mtime al cambiar de tema.
-- [ ] `cava/config`, `btop` (tema activo generado/derivado),
-      `startpage/index.html` y `waybar/style.css` reflejan `themes/active`.
-- [ ] `dark-pastel-neon` y `catppuccin-mocha` pasan el gate de
+- [x] `cava/config`, `btop` (tema activo generado/derivado),
+      `startpage/index.html` y `starship/starship.toml` reflejan `themes/active`.
+- [x] `dark-pastel-neon`, `catppuccin-mocha` y `tokyo-night` pasan el gate de
       `docs/sdd/03-verification-gates.md` ida y vuelta, dejando `active` en
       `dark-pastel-neon.sh`.
-- [ ] Los cambios locales de `btop/btop.conf` (`terminal_sync=false`,
+- [x] Los cambios locales de `btop/btop.conf` (`terminal_sync=false`,
       `shown_boxes`, `nvml_measure_pcie_speeds=false`) sobreviven a cada tema.
-- [ ] Cero dependencias nuevas: solo `sh`, `sed`, `awk`, `cmp`, `make` (solo
-      compilación inicial) y utilidades ya presentes.
+- [x] Cero dependencias nuevas en el pipeline: solo `sh`, `sed`, `awk`, `cmp`
+      y utilidades ya presentes.

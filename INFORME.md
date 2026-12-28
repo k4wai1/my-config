@@ -166,8 +166,10 @@ Convención de backups: lo que exista como archivo/directorio real (no symlink) 
 
 ## 4.1 Sistema de temas (`themes/` + `theme_apply.sh`)
 
-Tema activo: `themes/active -> dark-pastel-neon.sh`. Cada tema es un `.sh` POSIX
-con variables `RRGGBB` sin `#`:
+Tema activo: `themes/active -> dark-pastel-neon.sh`. Temas disponibles:
+`dark-pastel-neon`, `catppuccin-mocha` y `tokyo-night` (acentos blue/cyan/green/purple/red
+distintos para validar que ningún destino queda con colores fijos). Cada tema es
+un `.sh` POSIX con variables `RRGGBB` sin `#`:
 
 - `THEME_NAME`, `THEME_VARIANT`
 - `BG`, `BG_ALT`, `SURFACE`, `ALPHA_HEX`, `ALPHA_DEC`
@@ -179,16 +181,17 @@ Aplicar un tema:
 ```sh
 ~/.config/mango/scripts/theme_apply.sh              # reaplica el activo
 ~/.config/mango/scripts/theme_apply.sh catppuccin-mocha
+~/.config/mango/scripts/theme_apply.sh tokyo-night
 ~/.config/mango/scripts/theme_apply.sh dark-pastel-neon
 ```
 
 `theme_apply.sh` valida los hex, actualiza `themes/active`, aplica la paleta a
 `fuzzel/fuzzel.ini`, `mako/config`, `foot/foot.ini`,
 `mango/config.base.conf`, `rofi/config.rasi`, `rofi/wallpaper.rasi`,
-`cava/config`, `btop/themes/active.theme` y `startpage/index.html`, y actualiza
-las claves `color_*` de `vitbar/config` (recarga en caliente con `pkill -HUP -x vitbar`,
-sin parchear C ni recompilar); recarga mako y MangoWC y notifica. `waybar/style.css`
-conserva su estética Catppuccin propia como fallback.
+`cava/config`, `btop/themes/active.theme`, `startpage/index.html` y
+`starship/starship.toml` (`[palettes.active]`), y actualiza las claves `color_*`
+de `vitbar/config` (recarga en caliente con `pkill -HUP -x vitbar`, sin parchear C
+ni recompilar); recarga mako y MangoWC y notifica. `waybar/style.css` y los archivos GTK/Qt conservan su paleta propia como fallback.
 
 ---
 
@@ -269,6 +272,7 @@ Acciones y aplicaciones:
 | `Print` | Captura de pantalla completa |
 | `SHIFT + Print` | Captura de ventana |
 | `SUPER + Print` | Grabar/detener pantalla completa (`screen_record.sh`, `wf-recorder` / H.264) |
+| `ALT + v` | Historial del portapapeles (`clipboard_menu.sh`) |
 
 Estados de ventana: `ALT+Space` flotante, `ALT+f` pantalla completa, `ALT+SHIFT+f`
 fake-fullscreen, `ALT+a` maximizado, `ALT+z` scratchpad.
@@ -543,11 +547,36 @@ para el resto de la interfaz. Se abre con `ALT+b` en Brave (`brave-origin`) apun
 
   `wf-recorder` está instalado (`0.6.0`) y activo por defecto; sin él, el script
   cae automáticamente a `grim`+`ffmpeg`.
+- **Historial del portapapeles** (`ALT+v` → `clipboard_menu.sh`, script POSIX):
+  `cliphist list | fuzzel --dmenu --prompt='Portapapeles > ' | cliphist decode | wl-copy`
+  (fallback `rofi -dmenu`). `autostart.sh` arranca los watchers
+  `wl-paste --type text|image --watch cliphist store` con deduplicación por `pgrep`
+  si `cliphist` está instalado.
 - **Panel rápido** (`scratchpad_hub.sh`): menú fuzzel `--dmenu` (fallback rofi) con btop,
   cava, `luciole`, limpiar notificaciones con `makoctl dismiss -a`.
 - **Alternar barra** (`toggle_waybar.sh`): `SIGUSR1` a vitbar/waybar o arranca una.
 - **Portapapeles**: `wl-copy` / `wl-clipboard`.
 - **Teclado**: layout `latam`.
+
+### 14.1 Coherencia GTK / Qt / iconos / cursores y `starship`
+
+- `gtk/gtk-3.0/settings.ini` y `gtk/gtk-4.0/settings.ini`: tema oscuro
+  (`Adwaita-dark`, `gtk-application-prefer-dark-theme=1`), iconos `Adwaita`,
+  cursor `Layan-cursors` tamaño 24 y fuente `JetBrainsMono Nerd Font 10`.
+- `qt/qt5ct/qt5ct.conf` y `qt/qt6ct/qt6ct.conf`: `style=Fusion`, paleta oscura
+  derivada de `dark-pastel-neon`, iconos `Adwaita` y la misma fuente.
+- `mango/scripts/autostart.sh` exporta `XCURSOR_THEME=Layan-cursors`,
+  `XCURSOR_SIZE=24` y `QT_QPA_PLATFORMTHEME=qt5ct` para apps lanzadas desde el
+  autostart; `mango/config.base.conf` mantiene `cursor_theme=Layan-cursors` y
+  `cursor_size=24`.
+- `starship/starship.toml`: prompt minimalista (`$directory$git_branch$character`,
+  `scan_timeout=10`, `command_timeout=50`, sin `git_status` ni `cmd_duration`)
+  con `palette = "active"` y `[palettes.active]` actualizado por `theme_apply.sh`.
+  Activación manual en el rc (sin sobrescribirlo):
+  `eval "$(starship init bash)"` o `eval "$(starship init zsh)"`.
+- `install.sh` enlaza `gtk/gtk-3.0`, `gtk/gtk-4.0`, `qt/qt5ct`, `qt/qt6ct` y
+  `starship/starship.toml` en `~/.config` con respaldo en
+  `~/.config/backup_pre_dotfiles/`.
 
 ---
 
@@ -590,6 +619,9 @@ Presentes en el sistema: `mango`, `mmsg`, `vitbar`, `waybar`, `rofi`, `fuzzel`,
 `mako`, `foot`, `btop`, `cava`, `playerctl`, `swaybg`, `grim`, `slurp`, `wl-copy`,
 `gh`, `jq`, `xbps-install`, `pavucontrol`, `brightnessctl`, `amixer`, `pactl`,
 `wpctl`, `wf-recorder` (0.6.0, backend por defecto de `screen_record.sh`).
+Pendientes de instalar: `cliphist`, `starship`, `qt5ct`/`qt6ct` (sus configs y
+enlaces ya están listos; `cliphist` y `starship` se instalan con
+`sudo xbps-install -Sy cliphist starship`).
 
 > `DEPENDENCIAS.md` documenta todos los binarios anteriores, incluidos `fuzzel`,
 > `kitty`, `rsvg-convert`, `notify-send`/`libnotify`, `zip`, `waybar-module-music`,
@@ -673,14 +705,18 @@ fuzzel --version
 4. **DEPENDENCIAS.md (P2-1 cerrada)**: documentados `fuzzel`, `kitty`, `rsvg-convert`,
    `libnotify` (`notify-send`), `zip`, `waybar-module-music`, `alacritty`,
    `brave-origin`, `luciole`, `micro` y `cmatrix`, con opcionales marcados.
-5. **Cambios sin commit**: el repo tiene modificaciones locales y archivos untracked
-   (`fuzzel/`, `vitbar/scripts/`, `mako_watchdog.sh`, `vitbar/.rpi/`, `docs/`, `themes/`).
-   No se ha hecho commit ni se ha borrado nada.
+5. **Historial de commit**: `0f875f5` agrupa SDD, sistema de temas en caliente,
+   fuzzel, blur y grabación de pantalla; esta tanda de mejoras queda sin commitear
+   para revisión. `vitbar/.rpi/` está en `.gitignore`.
 6. **`vitbar/config` y defaults de C**: los valores por defecto de `vitbar.c` coinciden
    con la config actual salvo comandos de volumen/brillo y `launcher_click`, que en config
    apuntan a los scripts y a `fuzzel`, y en los defaults siguen siendo inline. El archivo
    de config manda al cargarse.
 7. **`dotfiles_texto.zip`**: es un artefacto generado por `make_share_zip.sh`; conviene
    regenerarlo si se comparte el repo tras los últimos cambios.
-8. **SDD**: `docs/sdd/00..04` y los gates reflejan el estado final (`P0`..`P2-2`).
-   `grep -c '^bind=' mango/config.base.conf` = **68**.
+8. **SDD**: `docs/sdd/00..04` y los gates reflejan el estado final (`P0`..`P2-2`)
+   más el bloque de portapapeles, GTK/Qt, `starship` y tercer tema.
+   `grep -c '^bind=' mango/config.base.conf` = **69**.
+9. **Pendientes de instalación**: `cliphist` (`ALT+v` y watchers),
+   `starship` (prompt) y `qt5ct`/`qt6ct` (tema Qt) aún no están instalados en el
+   sistema; toda su configuración y enlaces ya están preparados en el repo.

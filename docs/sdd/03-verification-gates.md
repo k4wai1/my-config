@@ -8,7 +8,8 @@ deben correrse en el árbol de trabajo real.
 ## Gate 1 - Sintaxis de scripts
 
 **Nota de estado real:** no todos los `*.sh` son POSIX. Son `#!/bin/sh` o
-`#!/usr/bin/env sh`: `mango/scripts/theme_apply.sh`, `vitbar/scripts/*.sh`.
+`#!/usr/bin/env sh`: `mango/scripts/theme_apply.sh`,
+`mango/scripts/clipboard_menu.sh`, `vitbar/scripts/*.sh`.
 Los temas `themes/*.sh` son fragmentos de asignaciones sin shebang. Son
 `#!/usr/bin/env bash` (arrays, `mapfile`, `< <(...)`, `flock`): `install.sh`,
 `make_share_zip.sh`, `mango/scripts/autostart.sh`, `mako_watchdog.sh`,
@@ -33,7 +34,7 @@ Si se quiere un gate **estrictamente POSIX** sobre el código nuevo:
 
 ```sh
 cd ~/my-config
-for f in mango/scripts/theme_apply.sh vitbar/scripts/*.sh themes/*.sh; do
+for f in mango/scripts/theme_apply.sh mango/scripts/clipboard_menu.sh vitbar/scripts/*.sh themes/*.sh; do
     sh -n "$f" || exit 1
 done
 ```
@@ -58,12 +59,14 @@ pgrep -af 'vitbar|cava' | grep -v 'pgrep' || true
 # No debe quedar ningún "sh -c cava" ni cava huérfano del binario anterior.
 ```
 
-## Gate 3 - `theme_apply.sh` en ambos temas
+## Gate 3 - `theme_apply.sh` en los tres temas
 
 Valida ida y vuelta: `dark-pastel-neon` -> `catppuccin-mocha` ->
-`dark-pastel-neon`, comprobando los 9 destinos tras cada cambio y verificando
-que **ni `vitbar/vitbar.c` ni `~/.local/bin/vitbar` cambian** (recarga por
-`SIGHUP` desde `vitbar/config`, sin recompilar).
+`tokyo-night` -> `dark-pastel-neon`, comprobando los 12 destinos tras cada
+cambio (incluidos `starship/starship.toml` y los acentos distintos de
+`tokyo-night`) y verificando que **ni `vitbar/vitbar.c` ni
+`~/.local/bin/vitbar` cambian** (recarga por `SIGHUP` desde `vitbar/config`,
+sin recompilar).
 
 ```sh
 cd ~/my-config
@@ -72,7 +75,7 @@ VITBAR_C_MTIME="$(stat -c %Y vitbar/vitbar.c)"
 VITBAR_BIN_HASH="$(sha256sum "$HOME/.local/bin/vitbar" | cut -d' ' -f1)"
 VITBAR_BIN_MTIME="$(stat -c %Y "$HOME/.local/bin/vitbar")"
 
-for t in dark-pastel-neon catppuccin-mocha; do
+for t in dark-pastel-neon catppuccin-mocha tokyo-night; do
     ./mango/scripts/theme_apply.sh "$t" || exit 1
     . "./themes/$t.sh" || exit 1
 
@@ -103,6 +106,14 @@ for t in dark-pastel-neon catppuccin-mocha; do
     grep -qx 'color_theme = "active"' btop/btop.conf || exit 1
     grep -qF "theme[main_bg]=\"#${BG_ALT}\"" btop/themes/active.theme || exit 1
     grep -qF -- "--base: #${BG_ALT};" startpage/index.html || exit 1
+
+    grep -qx 'palette = "active"' starship/starship.toml || exit 1
+    grep -qx "bg = \"#${BG_ALT}\"" starship/starship.toml || exit 1
+    grep -qx "primary = \"#${ACCENT_PRIMARY}\"" starship/starship.toml || exit 1
+    grep -qx "secondary = \"#${ACCENT_SECONDARY}\"" starship/starship.toml || exit 1
+    grep -qx "ok = \"#${ACCENT_OK}\"" starship/starship.toml || exit 1
+    grep -qx "focus = \"#${ACCENT_FOCUS}\"" starship/starship.toml || exit 1
+    grep -qx "crit = \"#${ACCENT_CRIT}\"" starship/starship.toml || exit 1
 
     grep -qx "color_bg = ${BG}" vitbar/config || exit 1
     grep -qx "color_bg_alpha = ${ALPHA_DEC}" vitbar/config || exit 1
@@ -160,6 +171,11 @@ check_link fuzzel        ~/.config/fuzzel
 check_link mako          ~/.config/mako
 check_link foot          ~/.config/foot
 check_link startpage     ~/.config/startpage
+check_link gtk/gtk-3.0   ~/.config/gtk-3.0
+check_link gtk/gtk-4.0   ~/.config/gtk-4.0
+check_link qt/qt5ct      ~/.config/qt5ct
+check_link qt/qt6ct      ~/.config/qt6ct
+check_link starship/starship.toml ~/.config/starship.toml
 check_link btop/btop.conf ~/.config/btop/btop.conf
 check_link btop/themes/catppuccin_mocha.theme ~/.config/btop/themes/catppuccin_mocha.theme
 check_link btop/themes/active.theme ~/.config/btop/themes/active.theme
@@ -193,14 +209,16 @@ for c in mango mmsg vitbar waybar rofi fuzzel mako makoctl foot footclient \
          btop cava playerctl swaybg grim slurp wl-copy wl-paste gh jq \
          xbps-install pavucontrol brightnessctl amixer pactl wpctl \
          kitty rsvg-convert magick notify-send zip waybar-module-music \
-         alacritty brave-origin luciole micro cmatrix wf-recorder; do
+         alacritty brave-origin luciole micro cmatrix wf-recorder \
+         cliphist starship qt5ct qt6ct; do
     command -v "$c" >/dev/null 2>&1 && printf 'OK      %s\n' "$c" || printf 'FALTA   %s\n' "$c"
 done
 ```
 
-**Estado tras P2-1:** todos los binarios anteriores están documentados en
-`DEPENDENCIAS.md`; los marcados como opcionales o solo del fallback `waybar` no
-son requeridos para el uso principal del rice.
+**Estado tras P2-1 y mejoras posteriores:** todos los binarios anteriores están
+documentados en `DEPENDENCIAS.md`; `cliphist`, `starship` y `qt5ct`/`qt6ct` son
+opcionales hasta su instalación (sus configs y enlaces ya están listos), y el
+resto de opcionales solo aplica al fallback `waybar` o a fondos `live`.
 
 ## Gate 6 - Higiene final antes de commitear
 

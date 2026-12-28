@@ -1,0 +1,38 @@
+# Prompt minimalista y rapido; paleta sincronizada por theme_apply.sh
+format = "$directory$git_branch$character"
+add_newline = false
+scan_timeout = 10
+command_timeout = 50
+follow_symlinks = false
+palette = "active"
+
+[palettes.active]
+bg = "#24283b"
+surface = "#414868"
+text = "#c0caf5"
+subtext = "#a9b1d6"
+bright = "#d5d6db"
+primary = "#7aa2f7"
+secondary = "#7dcfff"
+ok = "#9ece6a"
+focus = "#bb9af7"
+crit = "#f7768e"
+
+[directory]
+style = "bold fg:primary"
+truncation_length = 3
+truncate_to_repo = false
+
+[git_branch]
+style = "fg:focus"
+
+[git_status]
+disabled = true
+
+[cmd_duration]
+disabled = true
+
+[character]
+success_symbol = "[❯](bold fg:ok)"
+error_symbol = "[❯](bold fg:crit)"
+vimcmd_symbol = "[❮](bold fg:secondary)"

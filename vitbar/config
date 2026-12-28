@@ -27,17 +27,17 @@ font_med = 10
 font_big = 32
 
 # --- Paleta (RRGGBB sin #, recarga en caliente con SIGHUP) ----
-color_bg = 0d0e14
+color_bg = 1a1b26
 color_bg_alpha = 0.85
-color_surface = 313244
-color_text = cdd6f4
-color_subtext = bac2de
-color_bright = e8ebf7
-color_primary = cba6f7
-color_secondary = 89dceb
-color_ok = a6e3a1
-color_focus = f5c2e7
-color_crit = f38ba8
+color_surface = 414868
+color_text = c0caf5
+color_subtext = a9b1d6
+color_bright = d5d6db
+color_primary = 7aa2f7
+color_secondary = 7dcfff
+color_ok = 9ece6a
+color_focus = bb9af7
+color_crit = f7768e
 
 # Salida de video (vacio = primera salida detectada)
 output =
