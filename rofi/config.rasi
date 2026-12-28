@@ -6,7 +6,7 @@ configuration {
 
 * {
     font: "JetBrains Mono, FiraCode Nerd Font 10";
-    background-color: #1e1e2ee6;
+    background-color: #1e1e2ed9;
     text-color: #cdd6f4;
     border-color: #f5c2e7;
     border-radius: 12px;
@@ -22,7 +22,7 @@ window {
     border: 2px;
     border-radius: 12px;
     border-color: #f5c2e7;
-    background-color: #1e1e2ee6;
+    background-color: #1e1e2ed9;
     padding: 8px;
 }
 
@@ -45,7 +45,7 @@ prompt {
 
 entry {
     placeholder: "Buscar...";
-    placeholder-color: #6c7086;
+    placeholder-color: #bac2de99;
     text-color: #cdd6f4;
 }
 

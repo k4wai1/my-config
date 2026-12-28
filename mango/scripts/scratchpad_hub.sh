@@ -8,7 +8,11 @@ OPCIONES=(
     "󰂚 Limpiar Notificaciones"
 )
 
-ELECCION="$(printf '%s\n' "${OPCIONES[@]}" | rofi -dmenu -i -p "🎛️ Panel Rápido")"
+if command -v fuzzel >/dev/null 2>&1; then
+    ELECCION="$(printf '%s\n' "${OPCIONES[@]}" | fuzzel --dmenu --prompt='Panel Rápido > ')"
+else
+    ELECCION="$(printf '%s\n' "${OPCIONES[@]}" | rofi -dmenu -i -p "🎛️ Panel Rápido")"
+fi
 [ -z "$ELECCION" ] && exit 0
 
 case "$ELECCION" in

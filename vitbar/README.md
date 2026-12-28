@@ -4,9 +4,12 @@ Barra Wayland ligera escrita en C, inspirada en la arquitectura de
 [`dwlb`](https://github.com/kolunmi/dwlb): `wlr-layer-shell` + `pixman` +
 `fcft` + `wl_shm`, sin scripts por segundo para los módulos nativos.
 
-Reemplaza la configuración vertical de Waybar con la misma estética
-Catppuccin Mocha: barra izquierda de 170 px, márgenes de 12 px, cápsulas
-con gradientes, bordes redondeados y Nerd Font.
+Reemplaza la configuración vertical de Waybar con una estética
+Hyper-Minimalist Neon Pastel Glassmorphism: barra izquierda de 170 px,
+fondo translúcido `rgba(13,14,20,0.85)` con blur del compositor, acentos
+pastel neón (lavender, cyan, mint, peach pink), tipografía ultra-fina y
+módulos sueltos sin cápsulas pesadas. El blur se activa en el perfil de
+Mango (`blur_layer = 1`) para el namespace `vitbar`.
 
 ## Módulos
 
@@ -14,20 +17,39 @@ con gradientes, bordes redondeados y Nerd Font.
   `backlight`, `battery`. CPU/RAM/red salen de `/proc`; brillo y batería
   de `/sys`. Si no hay batería o backlight el módulo se oculta solo.
 - **Asíncronos (jobs con pipe no bloqueante)**: `music` (`playerctl`),
-  `volume` (`pactl`/`wpctl`/`amixer`), `updates` (`xbps-install -un`).
-- **Cava**: proceso hijo leyendo frames ASCII raw por stdout. Las barras
-  de capacidad quedan siempre visibles en reposo y se animan con el
-  audio real; el módulo `music` muestra el título o barras en reposo
-  cuando no hay reproducción.
-- **Controles**: `volume` y `backlight` muestran barra de progreso y
-  botones minimalistas `−`/`+` a cada lado (clic izquierdo) además de
-  rueda del ratón. El brillo se escribe directamente en sysfs (con
-  fallback a `brightnessctl`); el volumen usa PipeWire/PulseAudio real
-  con fallback a ALSA.
-- **Actualizaciones**: neutro y enlazado a Void con `xbps-install -un`;
-  clic abre una terminal para `xbps-install -Su`.
-- **UI**: barras redondeadas dibujadas con pixman en lugar de iconos
-  Unicode; hover con realce y cursor de mano.
+  `volume` (`amixer -M`/`pactl`/`wpctl`), `updates` (script multi-distro),
+  `workspaces` (`mmsg get all-tags` de MangoWC) y `github` (contribuciones
+  en caché, matriz 4x7 de puntos pastel).
+- **Reloj**: fecha pequeña en lavender y hora grande ultra-thin con halo
+  suave; launcher minimalista arriba.
+- **Workspaces**: fila `1 2 3 4 5`; el tag activo va en cápsula con borde
+  y glow lavender, el resto tenue.
+- **Música**: cápsula fina con icono `♫` y marquee continuo de
+  `Artista - Título`; sin música queda sólo el icono tenue.
+- **Cava**: histograma simétrico de barras redondeadas cyan con línea
+  guía inferior; en reposo quedan barras mínimas sobre la guía.
+- **CPU / RAM / Actualizaciones / Red**: etiqueta + valor, barras
+  ultra-finas (cyan/mint), pastilla rosa `Al día` o número, y RX/TX con
+  mini sparklines cyan/lavender.
+- **Controles**: `volume` y `backlight` muestran `−` + barra fina con
+  indicador circular + `+`, además de rueda del ratón. El brillo escribe
+  directo en sysfs con fallback a `brightnessctl`; el volumen usa
+  PipeWire/PulseAudio con fallback a `amixer -M`.
+- **UI**: dibujo directo con pixman, hover sutil y cursor de mano.
+
+## Scripts auxiliares (`vitbar/scripts/`)
+
+- `marquee.sh`: marquee standalone con `playerctl` (ancho y paso
+  configurables; vacío si no hay reproducción).
+- `volume.sh {up|down|toggle|get}`: `amixer -M set Master 5%+/-` con
+  fallback a `pactl`/`wpctl`.
+- `brightness.sh {up|down|get}`: `brightnessctl set 5%+/-` con fallback
+  a `/sys/class/backlight`.
+- `updates.sh [count|list]`: cuenta actualizaciones en Void (`xbps`),
+  apt, pacman, dnf, zypper o apk.
+- `github_contrib.sh`: descarga contribuciones con `gh` + `jq` y cachea
+  el resultado en `~/.cache/vitbar/github.txt` (TTL configurable con
+  `VITBAR_GITHUB_TTL`; usuario con `GITHUB_USER`).
 
 ## Dependencias (Void Linux)
 
@@ -41,7 +63,8 @@ sudo xbps-install -S pixman-devel wayland-devel wayland-protocols \
 
 Runtime opcional según módulos: `cava`, `playerctl`, `pipewire`,
 `wireplumber`, `pipewire-pulse` (`pactl`, `wpctl`), `alsa-utils`
-(`amixer`), `brightnessctl`, `rofi`, `foot`, `btop`, `xbps`, `pavucontrol`.
+(`amixer`), `brightnessctl`, `rofi`, `foot`, `btop`, `xbps`,
+`pavucontrol`, `gh`, `jq` y `mmsg` (MangoWC) para workspaces/GitHub.
 
 ## Compilar e instalar
 
@@ -62,9 +85,11 @@ real.
 - `~/.config/vitbar/config`: geometría, fuente, grupos de módulos
   (`modules_top`, `modules_center`, `modules_bottom`), acciones
   (`<modulo>_click`, `_right`, `_scroll_up`, `_scroll_down`), comandos de
-  datos e intervalos.
+  datos (`workspaces_cmd`, `github_cmd`, `updates_cmd`, …) e intervalos.
 - `~/.config/vitbar/cava.conf`: salida raw ASCII por stdout para que
   `vitbar` dibuje las barras con pixman.
+- `~/.config/vitbar/scripts/`: scripts auxiliares de música, volumen,
+  brillo, actualizaciones y contribuciones GitHub.
 
 Recarga en caliente:
 

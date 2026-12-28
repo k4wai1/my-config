@@ -29,7 +29,7 @@
 #define VERSION "1.0.0"
 #define SPARK_LEN 8
 #define MAX_CAVA_BARS 32
-#define MAX_JOBS 4
+#define MAX_JOBS 8
 
 #define CLAMP(x, lo, hi) ((x) < (lo) ? (lo) : ((x) > (hi) ? (hi) : (x)))
 
@@ -92,6 +92,8 @@ typedef enum {
     MOD_VOLUME,
     MOD_BACKLIGHT,
     MOD_BATTERY,
+    MOD_WORKSPACES,
+    MOD_GITHUB,
     MOD_COUNT,
 } ModuleId;
 
@@ -125,10 +127,18 @@ typedef struct {
     char music_cmd[512];
     char volume_cmd[512];
     char updates_cmd[512];
+    char workspaces_cmd[512];
+    char github_cmd[512];
     int interval_metrics;
     int interval_music;
     int interval_volume;
     int interval_updates;
+    int interval_workspaces;
+    int interval_github;
+
+    unsigned int color_bg, color_surface, color_text, color_subtext, color_bright;
+    unsigned int color_primary, color_secondary, color_ok, color_focus, color_crit;
+    float color_bg_alpha;
 } Config;
 
 static void set_str(char *dst, size_t sz, const char *val)
@@ -150,6 +160,25 @@ static void trim(char *s)
         s[--n] = '\0';
 }
 
+static bool parse_hex_color(const char *val, unsigned int *out)
+{
+    if (*val == '#')
+        val++;
+    if (strlen(val) != 6)
+        return false;
+    unsigned int v = 0;
+    for (int i = 0; i < 6; i++) {
+        int d;
+        if (val[i] >= '0' && val[i] <= '9') d = val[i] - '0';
+        else if (val[i] >= 'a' && val[i] <= 'f') d = val[i] - 'a' + 10;
+        else if (val[i] >= 'A' && val[i] <= 'F') d = val[i] - 'A' + 10;
+        else return false;
+        v = (v << 4) | (unsigned int)d;
+    }
+    *out = v;
+    return true;
+}
+
 static const char *module_key(ModuleId id)
 {
     switch (id) {
@@ -164,6 +193,8 @@ static const char *module_key(ModuleId id)
     case MOD_VOLUME: return "volume";
     case MOD_BACKLIGHT: return "backlight";
     case MOD_BATTERY: return "battery";
+    case MOD_WORKSPACES: return "workspaces";
+    case MOD_GITHUB: return "github";
     default: return "";
     }
 }
@@ -178,7 +209,8 @@ static int module_from_key(const char *key)
 
 static bool module_is_continuous(ModuleId id)
 {
-    return id == MOD_LAUNCHER || id == MOD_CLOCK || id == MOD_CAVA;
+    (void)id;
+    return false;
 }
 
 static void config_defaults(Config *c)
@@ -189,25 +221,39 @@ static void config_defaults(Config *c)
     c->margin_right = 10;
     c->margin_bottom = 12;
     c->margin_left = 12;
-    c->padding_top = 8;
-    c->padding_bottom = 8;
+    c->padding_top = 12;
+    c->padding_bottom = 12;
     c->capsule_margin_x = 10;
     c->capsule_gap = 8;
-    c->radius = 16;
+    c->radius = 14;
     c->capsule_radius = 12;
-    c->continuous_radius = 14;
+    c->continuous_radius = 12;
     c->reserve_space = true;
 
     set_str(c->font, sizeof(c->font), "JetBrainsMono Nerd Font");
     c->font_small = 9;
     c->font_med = 10;
-    c->font_big = 20;
+    c->font_big = 32;
 
     c->cava_bars = 14;
     c->interval_metrics = 1;
     c->interval_music = 2;
     c->interval_volume = 2;
     c->interval_updates = 3600;
+    c->interval_workspaces = 1;
+    c->interval_github = 1800;
+
+    c->color_bg = 0x0d0e14;
+    c->color_bg_alpha = 0.85f;
+    c->color_surface = 0x313244;
+    c->color_text = 0xcdd6f4;
+    c->color_subtext = 0xbac2de;
+    c->color_bright = 0xe8ebf7;
+    c->color_primary = 0xcba6f7;
+    c->color_secondary = 0x89dceb;
+    c->color_ok = 0xa6e3a1;
+    c->color_focus = 0xf5c2e7;
+    c->color_crit = 0xf38ba8;
 
     set_str(c->cmd[MOD_LAUNCHER][ACT_CLICK], sizeof(c->cmd[0][0]), "rofi -show drun");
     set_str(c->cmd[MOD_LAUNCHER][ACT_RIGHT], sizeof(c->cmd[0][0]),
@@ -236,12 +282,16 @@ static void config_defaults(Config *c)
     set_str(c->volume_cmd, sizeof(c->volume_cmd),
             "sh -c 'if pactl get-sink-volume @DEFAULT_SINK@ >/dev/null 2>&1; then pactl get-sink-volume @DEFAULT_SINK@ | head -n1; pactl get-sink-mute @DEFAULT_SINK@ | head -n1; elif command -v wpctl >/dev/null 2>&1 && wpctl get-volume @DEFAULT_AUDIO_SINK@ >/dev/null 2>&1; then wpctl get-volume @DEFAULT_AUDIO_SINK@; elif command -v amixer >/dev/null 2>&1; then amixer sget Master 2>/dev/null; fi'");
     set_str(c->updates_cmd, sizeof(c->updates_cmd),
-            "sh -c 'xbps-install -un 2>/dev/null | grep -c .'");
+            "~/.config/vitbar/scripts/updates.sh count");
+    set_str(c->workspaces_cmd, sizeof(c->workspaces_cmd),
+            "mmsg get all-tags 2>/dev/null");
+    set_str(c->github_cmd, sizeof(c->github_cmd),
+            "~/.config/vitbar/scripts/github_contrib.sh");
 
-    /* default module groups (same layout as the old waybar config) */
-    const char *top[] = { "launcher", "clock", "cava", "music" };
-    const char *center[] = { "cpu", "ram", "updates" };
-    const char *bottom[] = { "net", "backlight", "volume", "battery" };
+    /* default module groups (rediseño glassmorphism minimalista) */
+    const char *top[] = { "launcher", "clock", "workspaces", "music", "cava" };
+    const char *center[] = { "cpu", "ram", "updates", "net", "github" };
+    const char *bottom[] = { "volume", "backlight", "battery" };
     for (size_t i = 0; i < sizeof(top) / sizeof(top[0]); i++)
         c->group_mods[0][c->group_n[0]++] = module_from_key(top[i]);
     for (size_t i = 0; i < sizeof(center) / sizeof(center[0]); i++)
@@ -310,10 +360,30 @@ static int handle_config_line(Config *c, char *line)
     else if (!strcmp(key, "music_cmd")) set_str(c->music_cmd, sizeof(c->music_cmd), val);
     else if (!strcmp(key, "volume_cmd")) set_str(c->volume_cmd, sizeof(c->volume_cmd), val);
     else if (!strcmp(key, "updates_cmd")) set_str(c->updates_cmd, sizeof(c->updates_cmd), val);
+    else if (!strcmp(key, "workspaces_cmd")) set_str(c->workspaces_cmd, sizeof(c->workspaces_cmd), val);
+    else if (!strcmp(key, "github_cmd")) set_str(c->github_cmd, sizeof(c->github_cmd), val);
     else if (!strcmp(key, "interval_metrics")) c->interval_metrics = CLAMP(atoi(val), 1, 60);
     else if (!strcmp(key, "interval_music")) c->interval_music = CLAMP(atoi(val), 1, 60);
     else if (!strcmp(key, "interval_volume")) c->interval_volume = CLAMP(atoi(val), 1, 60);
     else if (!strcmp(key, "interval_updates")) c->interval_updates = CLAMP(atoi(val), 30, 86400);
+    else if (!strcmp(key, "interval_workspaces")) c->interval_workspaces = CLAMP(atoi(val), 1, 60);
+    else if (!strcmp(key, "interval_github")) c->interval_github = CLAMP(atoi(val), 60, 86400);
+    else if (!strcmp(key, "color_bg")) parse_hex_color(val, &c->color_bg);
+    else if (!strcmp(key, "color_bg_alpha")) {
+        char *end = NULL;
+        float a = strtof(val, &end);
+        if (end != val)
+            c->color_bg_alpha = CLAMP(a, 0.f, 1.f);
+    }
+    else if (!strcmp(key, "color_surface")) parse_hex_color(val, &c->color_surface);
+    else if (!strcmp(key, "color_text")) parse_hex_color(val, &c->color_text);
+    else if (!strcmp(key, "color_subtext")) parse_hex_color(val, &c->color_subtext);
+    else if (!strcmp(key, "color_bright")) parse_hex_color(val, &c->color_bright);
+    else if (!strcmp(key, "color_primary")) parse_hex_color(val, &c->color_primary);
+    else if (!strcmp(key, "color_secondary")) parse_hex_color(val, &c->color_secondary);
+    else if (!strcmp(key, "color_ok")) parse_hex_color(val, &c->color_ok);
+    else if (!strcmp(key, "color_focus")) parse_hex_color(val, &c->color_focus);
+    else if (!strcmp(key, "color_crit")) parse_hex_color(val, &c->color_crit);
     else {
         /* <module>_click / <module>_right / <module>_scroll_up / <module>_scroll_down */
         char base[64];
@@ -622,6 +692,8 @@ typedef enum {
     JOB_MUSIC = 0,
     JOB_VOLUME,
     JOB_UPDATES,
+    JOB_WORKSPACES,
+    JOB_GITHUB,
     JOB_COUNT,
 } JobId;
 
@@ -649,6 +721,20 @@ typedef struct {
 
 typedef struct {
     bool valid;
+    struct {
+        bool active;
+        bool urgent;
+        int clients;
+    } tag[9];
+} WorkspacesState;
+
+typedef struct {
+    bool valid;
+    int level[28];
+} GithubState;
+
+typedef struct {
+    bool valid;
     bool playing;
     bool paused;
     char display[256];
@@ -671,6 +757,17 @@ typedef struct {
 } CavaState;
 
 static Config g_cfg;
+
+static Color col_bg(void) { return rgba((int)g_cfg.color_bg, g_cfg.color_bg_alpha); }
+static Color col_surface(void) { return rgb((int)g_cfg.color_surface); }
+static Color col_text(void) { return rgb((int)g_cfg.color_text); }
+static Color col_subtext(void) { return rgb((int)g_cfg.color_subtext); }
+static Color col_bright(void) { return rgb((int)g_cfg.color_bright); }
+static Color col_primary(void) { return rgb((int)g_cfg.color_primary); }
+static Color col_secondary(void) { return rgb((int)g_cfg.color_secondary); }
+static Color col_ok(void) { return rgb((int)g_cfg.color_ok); }
+static Color col_focus(void) { return rgb((int)g_cfg.color_focus); }
+static Color col_crit(void) { return rgb((int)g_cfg.color_crit); }
 static char g_config_path[512];
 static char g_output_override[64];
 static char g_cava_config_path[512];
@@ -709,6 +806,7 @@ static int g_style_sig = -1;
 static struct fcft_font *g_font_small;
 static struct fcft_font *g_font_med;
 static struct fcft_font *g_font_big;
+static struct fcft_font *g_font_tiny;
 
 static Rect g_rects[MOD_COUNT];
 static bool g_module_avail[MOD_COUNT];
@@ -722,6 +820,8 @@ static BacklightState g_backlight;
 static BatteryState g_battery;
 static VolumeState g_volume;
 static UpdatesState g_updates;
+static WorkspacesState g_workspaces;
+static GithubState g_github;
 static MusicState g_music;
 static Job g_jobs[JOB_COUNT];
 static CavaState g_cava;
@@ -756,18 +856,20 @@ static int64_t mono_ms(void)
 static int module_height(ModuleId id)
 {
     switch (id) {
-    case MOD_LAUNCHER: return 42;
-    case MOD_CLOCK: return 62;
-    case MOD_CAVA: return 38;
-    case MOD_MUSIC: return 40;
+    case MOD_LAUNCHER: return 28;
+    case MOD_CLOCK: return 80;
+    case MOD_WORKSPACES: return 28;
+    case MOD_MUSIC: return 32;
+    case MOD_CAVA: return 34;
     case MOD_CPU:
     case MOD_RAM:
-    case MOD_UPDATES: return 38;
-    case MOD_NET: return 58;
+    case MOD_UPDATES: return 30;
+    case MOD_NET: return 46;
+    case MOD_GITHUB: return 52;
     case MOD_VOLUME:
-    case MOD_BACKLIGHT:
-    case MOD_BATTERY: return 38;
-    default: return 38;
+    case MOD_BACKLIGHT: return 28;
+    case MOD_BATTERY: return 30;
+    default: return 30;
     }
 }
 
@@ -904,9 +1006,11 @@ static void fonts_reload(void)
     if (g_font_small) fcft_destroy(g_font_small);
     if (g_font_med) fcft_destroy(g_font_med);
     if (g_font_big) fcft_destroy(g_font_big);
+    if (g_font_tiny) fcft_destroy(g_font_tiny);
     g_font_small = load_font(g_cfg.font, g_cfg.font_small);
     g_font_med = load_font(g_cfg.font, g_cfg.font_med);
     g_font_big = load_font(g_cfg.font, g_cfg.font_big);
+    g_font_tiny = load_font(g_cfg.font, g_cfg.font_small > 6 ? g_cfg.font_small - 1 : g_cfg.font_small);
 }
 
 /* ------------------------------------------------------------------ */
@@ -1212,6 +1316,8 @@ static const char *job_command(JobId id)
     case JOB_MUSIC: return g_cfg.music_cmd;
     case JOB_VOLUME: return g_cfg.volume_cmd;
     case JOB_UPDATES: return g_cfg.updates_cmd;
+    case JOB_WORKSPACES: return g_cfg.workspaces_cmd;
+    case JOB_GITHUB: return g_cfg.github_cmd;
     default: return "";
     }
 }
@@ -1222,6 +1328,8 @@ static int job_interval(JobId id)
     case JOB_MUSIC: return g_cfg.interval_music;
     case JOB_VOLUME: return g_cfg.interval_volume;
     case JOB_UPDATES: return g_cfg.interval_updates;
+    case JOB_WORKSPACES: return g_cfg.interval_workspaces;
+    case JOB_GITHUB: return g_cfg.interval_github;
     default: return 5;
     }
 }
@@ -1309,7 +1417,7 @@ static void parse_music(const char *out, size_t len)
     g_music.paused = strstr(status, "Paused") != NULL;
     char raw[256];
     if (artist[0] && title[0])
-        snprintf(raw, sizeof(raw), "%s — %s", artist, title);
+        snprintf(raw, sizeof(raw), "%s - %s", artist, title);
     else if (title[0])
         snprintf(raw, sizeof(raw), "%s", title);
     else
@@ -1353,6 +1461,70 @@ static void parse_volume(const char *out, size_t len)
     }
 }
 
+static void parse_workspaces(const char *out, size_t len)
+{
+    char buf[8192];
+    snprintf(buf, sizeof(buf), "%.*s", (int)(len < sizeof(buf) - 1 ? len : sizeof(buf) - 1), out);
+    char *tags = strstr(buf, "\"tags\":[");
+    if (!tags)
+        return;
+    char *p = strchr(tags, '[');
+    if (!p)
+        return;
+    p++;
+    struct { bool active; bool urgent; int clients; } parsed[9];
+    memset(parsed, 0, sizeof(parsed));
+    bool any = false;
+    while (p && *p) {
+        char *ip = strstr(p, "\"index\":");
+        if (!ip)
+            break;
+        int idx = atoi(ip + 8);
+        char *next = strstr(ip + 8, "\"index\":");
+        char *limit = next ? next : buf + strlen(buf);
+        if (idx >= 1 && idx <= 9) {
+            char *act = strstr(ip, "\"is_active\":");
+            if (act && act < limit)
+                parsed[idx - 1].active = strncmp(act + 12, "true", 4) == 0;
+            char *urg = strstr(ip, "\"is_urgent\":");
+            if (urg && urg < limit)
+                parsed[idx - 1].urgent = strncmp(urg + 12, "true", 4) == 0;
+            char *cc = strstr(ip, "\"client_count\":");
+            if (cc && cc < limit)
+                parsed[idx - 1].clients = atoi(cc + 15);
+            any = true;
+        }
+        if (!next)
+            break;
+        p = next;
+    }
+    if (any) {
+        g_workspaces.valid = true;
+        for (int i = 0; i < 9; i++) {
+            g_workspaces.tag[i].active = parsed[i].active;
+            g_workspaces.tag[i].urgent = parsed[i].urgent;
+            g_workspaces.tag[i].clients = parsed[i].clients;
+        }
+    }
+}
+
+static void parse_github(const char *out, size_t len)
+{
+    char buf[256];
+    snprintf(buf, sizeof(buf), "%.*s", (int)(len < sizeof(buf) - 1 ? len : sizeof(buf) - 1), out);
+    int levels[28] = { 0 };
+    int n = 0;
+    for (const char *p = buf; *p && n < 28; p++) {
+        if (*p >= '0' && *p <= '4')
+            levels[n++] = *p - '0';
+    }
+    if (n > 0) {
+        g_github.valid = true;
+        for (int i = 0; i < 28; i++)
+            g_github.level[i] = i < n ? levels[i] : 0;
+    }
+}
+
 static void parse_updates(const char *out, size_t len)
 {
     char buf[128];
@@ -1373,6 +1545,8 @@ static void job_parse(JobId id)
     case JOB_MUSIC: parse_music(j->buf, j->len); break;
     case JOB_VOLUME: parse_volume(j->buf, j->len); break;
     case JOB_UPDATES: parse_updates(j->buf, j->len); break;
+    case JOB_WORKSPACES: parse_workspaces(j->buf, j->len); break;
+    case JOB_GITHUB: parse_github(j->buf, j->len); break;
     default: break;
     }
 }
@@ -1591,34 +1765,34 @@ static int compute_style_sig(void)
     return sig;
 }
 
-static void module_style(ModuleId id, Color *c1, Color *c2, Color *fg)
+static void module_style(ModuleId id, Color *accent, Color *accent2, Color *fg)
 {
-    g_dark_fg = rgb(0x1e1e2e);
-    *fg = g_dark_fg;
+    Color a = col_primary();
+    *fg = col_text();
     switch (id) {
-    case MOD_LAUNCHER: *c1 = rgb(0xf5c2e7); *c2 = rgb(0xe5b3fe); break;
-    case MOD_CLOCK: *c1 = rgb(0xe5b3fe); *c2 = rgb(0xcba6f7); break;
-    case MOD_CAVA: *c1 = rgb(0xcba6f7); *c2 = rgb(0xb4befe); break;
-    case MOD_MUSIC: *c1 = rgb(0x94e2d5); *c2 = rgb(0x74c7b8); break;
-    case MOD_CPU: *c1 = rgb(0x89dceb); *c2 = rgb(0x6eaebd); break;
-    case MOD_RAM: *c1 = rgb(0xa6e3a1); *c2 = rgb(0x84ba89); break;
-    case MOD_UPDATES:
-        *c1 = rgb(0xb4befe); *c2 = rgb(0x8b96d9);
-        break;
-    case MOD_NET: *c1 = rgb(0xcba6f7); *c2 = rgb(0xa482cc); break;
-    case MOD_VOLUME: *c1 = rgb(0xb4befe); *c2 = rgb(0x8a96d1); break;
-    case MOD_BACKLIGHT: *c1 = rgb(0xf9e2af); *c2 = rgb(0xd2bc8d); break;
+    case MOD_LAUNCHER: a = col_primary(); break;
+    case MOD_CLOCK: a = col_primary(); break;
+    case MOD_WORKSPACES: a = col_primary(); break;
+    case MOD_MUSIC: a = col_secondary(); break;
+    case MOD_CAVA: a = col_secondary(); break;
+    case MOD_CPU: a = col_secondary(); break;
+    case MOD_RAM: a = col_ok(); break;
+    case MOD_UPDATES: a = col_focus(); break;
+    case MOD_NET: a = col_primary(); break;
+    case MOD_GITHUB: a = col_ok(); break;
+    case MOD_VOLUME: a = col_secondary(); break;
+    case MOD_BACKLIGHT: a = col_ok(); break;
     case MOD_BATTERY:
-        if (!g_battery.charging && g_battery.pct <= 10) {
-            *c1 = rgb(0xe06c75); *c2 = rgb(0xb84c55); *fg = rgb(0xffffff);
-        } else if (!g_battery.charging && g_battery.pct <= 20) {
-            *c1 = rgb(0xf38ba8); *c2 = rgb(0xcf6b88);
-        } else {
-            *c1 = rgb(0xfab387); *c2 = rgb(0xd49570);
-        }
+        a = col_ok();
+        if (!g_battery.charging && g_battery.pct <= 10)
+            a = col_crit();
+        else if (!g_battery.charging && g_battery.pct <= 20)
+            a = col_focus();
         break;
     default: break;
     }
+    *accent = a;
+    *accent2 = a;
 }
 
 static void update_availability(void)
@@ -1634,6 +1808,8 @@ static void update_availability(void)
     g_module_avail[MOD_VOLUME] = true;
     g_module_avail[MOD_BACKLIGHT] = g_backlight.has;
     g_module_avail[MOD_BATTERY] = g_battery.has;
+    g_module_avail[MOD_WORKSPACES] = true;
+    g_module_avail[MOD_GITHUB] = true;
     g_cava.nbars = CLAMP(g_cfg.cava_bars, 1, MAX_CAVA_BARS);
 }
 
@@ -1669,26 +1845,15 @@ static void rebuild_bg(void)
     fill_rect_op(g_bg_cache, 0, 0, bw, bh, (Color){ 0, 0, 0, 0 }, PIXMAN_OP_SRC);
 
     int R = g_cfg.radius * S;
-    Color border = rgba(0xcba6f7, 0.25f);
-    Color bg = rgba(0x181825, 0.90f);
+    Color border = with_alpha(col_primary(), 0.24f);
+    Color bg = col_bg();
     fill_round_rect(g_bg_cache, 0, 0, bw, bh, R, R, R, R, border, PIXMAN_OP_OVER);
-    int bs = 2 * S;
+    int bs = 1 * S;
     int ir = R - bs;
     if (ir < 0) ir = 0;
     fill_round_rect(g_bg_cache, bs, bs, bw - 2 * bs, bh - 2 * bs, ir, ir, ir, ir, bg, PIXMAN_OP_OVER);
 
     layout_modules();
-
-    for (int id = 0; id < MOD_COUNT; id++) {
-        Rect *r = &g_rects[id];
-        if (!r->visible)
-            continue;
-        Color c1, c2, fg;
-        module_style((ModuleId)id, &c1, &c2, &fg);
-        fill_gradient_round_rect(g_bg_cache,
-                                 r->x * S, r->y * S, r->w * S, r->h * S,
-                                 r->rtl * S, r->rtr * S, r->rbr * S, r->rbl * S, c1, c2);
-    }
     g_bg_dirty = false;
     g_style_sig = compute_style_sig();
 }
@@ -1721,21 +1886,34 @@ static void draw_multiline(pixman_image_t *dst, struct fcft_font *f, int r_x, in
 
 #define BTN_W 22
 
-static void draw_pill(pixman_image_t *dst, int x, int y, int w, int h, float ratio, Color fg)
+static void draw_glass_pill(pixman_image_t *dst, int x, int y, int w, int h,
+                            Color border, Color fill, int bw)
 {
     if (w <= 0 || h <= 0)
         return;
     int r = h / 2;
-    fill_round_rect(dst, x, y, w, h, r, r, r, r, with_alpha(fg, 0.16f), PIXMAN_OP_OVER);
+    fill_round_rect(dst, x, y, w, h, r, r, r, r, border, PIXMAN_OP_OVER);
+    int iw = w - 2 * bw, ih = h - 2 * bw;
+    if (iw > 0 && ih > 0) {
+        int ir = ih / 2;
+        fill_round_rect(dst, x + bw, y + bw, iw, ih, ir, ir, ir, ir, fill, PIXMAN_OP_OVER);
+    }
+}
+
+static void draw_progress_bar(pixman_image_t *dst, int x, int y, int w, int h,
+                              float ratio, Color accent)
+{
+    if (w <= 0 || h <= 0)
+        return;
+    int r = h / 2;
+    fill_round_rect(dst, x, y, w, h, r, r, r, r, with_alpha(col_surface(), 0.60f), PIXMAN_OP_OVER);
     ratio = ratio < 0.f ? 0.f : (ratio > 1.f ? 1.f : ratio);
     if (ratio <= 0.001f)
         return;
     int fw = (int)(w * ratio + 0.5f);
-    if (fw < h)
-        fw = h;
-    if (fw > w)
-        fw = w;
-    fill_round_rect(dst, x, y, fw, h, r, r, r, r, with_alpha(fg, 0.78f), PIXMAN_OP_OVER);
+    if (fw < h) fw = h;
+    if (fw > w) fw = w;
+    fill_round_rect(dst, x, y, fw, h, r, r, r, r, with_alpha(accent, 0.92f), PIXMAN_OP_OVER);
 }
 
 static void draw_btn_minus(pixman_image_t *dst, int cx, int cy, Color fg)
@@ -1743,14 +1921,14 @@ static void draw_btn_minus(pixman_image_t *dst, int cx, int cy, Color fg)
     int S = g_bar_scale;
     int len = 9 * S, th = 2 * S, r = S;
     fill_round_rect(dst, cx - len / 2, cy - th / 2, len, th, r, r, r, r,
-                    with_alpha(fg, 0.75f), PIXMAN_OP_OVER);
+                    with_alpha(fg, 0.78f), PIXMAN_OP_OVER);
 }
 
 static void draw_btn_plus(pixman_image_t *dst, int cx, int cy, Color fg)
 {
     int S = g_bar_scale;
     int len = 9 * S, th = 2 * S, r = S;
-    Color c = with_alpha(fg, 0.75f);
+    Color c = with_alpha(fg, 0.78f);
     fill_round_rect(dst, cx - len / 2, cy - th / 2, len, th, r, r, r, r, c, PIXMAN_OP_OVER);
     fill_round_rect(dst, cx - th / 2, cy - len / 2, th, len, r, r, r, r, c, PIXMAN_OP_OVER);
 }
@@ -1770,104 +1948,137 @@ static int module_part(ModuleId id, int lx)
 }
 
 static void draw_metric_module(pixman_image_t *dst, Rect *r, const char *label,
-                               double pct, Color fg)
+                               double pct, Color accent, Color fg)
 {
     int S = g_bar_scale;
     int x = r->x * S, y = r->y * S, w = r->w * S, h = r->h * S;
     int pad_x = 10 * S;
     int ix = x + pad_x, iw = w - 2 * pad_x;
     struct fcft_font *fs = g_font_small ? g_font_small : g_font_med;
-    int bar_h = 5 * S, gap = 4 * S;
+    int bar_h = 3 * S, gap = 5 * S;
     int total = fs->height + gap + bar_h;
     int top = y + (h - total) / 2;
     int baseline = top + (fs->height + fs->ascent - fs->descent) / 2;
     char val[32];
     snprintf(val, sizeof(val), "%.0f%%", pct);
     int vw = text_width(fs, val);
-    draw_text(dst, fs, ix, baseline, label, fg, 0, false);
+    draw_text(dst, fs, ix, baseline, label, with_alpha(col_subtext(), 0.92f), 0, false);
     draw_text(dst, fs, ix + iw - vw, baseline, val, fg, 0, false);
-    draw_pill(dst, ix, top + fs->height + gap, iw, bar_h, pct / 100.0, fg);
+    draw_progress_bar(dst, ix, top + fs->height + gap, iw, bar_h,
+                      (float)(pct / 100.0), accent);
 }
 
-static void draw_control_module(pixman_image_t *dst, ModuleId id, Rect *r, Color fg,
+static void draw_control_module(pixman_image_t *dst, ModuleId id, Rect *r, Color accent,
                                 bool valid, bool muted, int pct)
 {
     int S = g_bar_scale;
     int x = r->x * S, y = r->y * S, w = r->w * S, h = r->h * S;
     int btn_w = BTN_W * S;
     int cy = y + h / 2;
+    Color icon = with_alpha(col_subtext(), 0.85f);
     if (g_hover == (int)id && g_hover_part != 0) {
         int bx = g_hover_part < 0 ? x : x + w - btn_w;
         int pad = 4 * S;
-        fill_round_rect(dst, bx + pad, y + 6 * S, btn_w - 2 * pad, h - 12 * S,
-                        8 * S, 8 * S, 8 * S, 8 * S, (Color){ 1, 1, 1, 0.18f }, PIXMAN_OP_OVER);
+        fill_round_rect(dst, bx + pad, y + 5 * S, btn_w - 2 * pad, h - 10 * S,
+                        8 * S, 8 * S, 8 * S, 8 * S, (Color){ 1, 1, 1, 0.12f }, PIXMAN_OP_OVER);
     }
-    draw_btn_minus(dst, x + btn_w / 2, cy, fg);
-    draw_btn_plus(dst, x + w - btn_w / 2, cy, fg);
+    draw_btn_minus(dst, x + btn_w / 2, cy, icon);
+    draw_btn_plus(dst, x + w - btn_w / 2, cy, icon);
 
-    int mid_x = x + btn_w + 2 * S;
-    int mid_w = w - 2 * btn_w - 4 * S;
-    if (mid_w < 10 * S) {
-        mid_x = x + btn_w;
-        mid_w = w - 2 * btn_w;
+    int tx = x + btn_w + 4 * S;
+    int tw = w - 2 * btn_w - 8 * S;
+    if (tw < 10 * S) {
+        tx = x + btn_w;
+        tw = w - 2 * btn_w;
     }
-    char text[32];
+    int th = 2 * S;
+    int ty = cy - th / 2;
     float ratio = 0.f;
-    if (!valid) {
-        snprintf(text, sizeof(text), "—");
-    } else if (muted) {
-        snprintf(text, sizeof(text), "Mudo");
-    } else {
-        snprintf(text, sizeof(text), "%d%%", pct);
+    Color fill = with_alpha(accent, 0.35f);
+    if (valid && !muted) {
         ratio = (float)pct / 100.0f;
+        if (ratio > 1.f) ratio = 1.f;
+        if (ratio < 0.f) ratio = 0.f;
+        fill = accent;
     }
-    struct fcft_font *fs = g_font_small ? g_font_small : g_font_med;
-    int bar_h = 5 * S, gap = 3 * S;
-    int total = fs->height + gap + bar_h;
-    int top = y + (h - total) / 2;
-    int baseline = top + (fs->height + fs->ascent - fs->descent) / 2;
-    draw_centered_line(dst, fs, mid_x, mid_w, baseline, text, fg);
-    int bx = mid_x + 2 * S;
-    int bw = mid_w - 4 * S;
-    if (bw < 4) {
-        bx = mid_x;
-        bw = mid_w;
+    int rr = th / 2;
+    fill_round_rect(dst, tx, ty, tw, th, rr, rr, rr, rr, with_alpha(col_surface(), 0.65f), PIXMAN_OP_OVER);
+    if (ratio > 0.001f) {
+        int fw = (int)(tw * ratio + 0.5f);
+        if (fw < th) fw = th;
+        if (fw > tw) fw = tw;
+        fill_round_rect(dst, tx, ty, fw, th, rr, rr, rr, rr, with_alpha(fill, 0.92f), PIXMAN_OP_OVER);
     }
-    draw_pill(dst, bx, top + fs->height + gap, bw, bar_h, ratio, fg);
+    int kx = tx + (int)(tw * ratio + 0.5f);
+    if (kx < tx) kx = tx;
+    if (kx > tx + tw) kx = tx + tw;
+    int glow = 5 * S, ring = 4 * S, inner = 2 * S;
+    fill_round_rect(dst, kx - glow, cy - glow, 2 * glow, 2 * glow,
+                    glow, glow, glow, glow, with_alpha(fill, 0.16f), PIXMAN_OP_OVER);
+    fill_round_rect(dst, kx - ring, cy - ring, 2 * ring, 2 * ring,
+                    ring, ring, ring, ring, with_alpha(fill, 0.95f), PIXMAN_OP_OVER);
+    fill_round_rect(dst, kx - inner, cy - inner, 2 * inner, 2 * inner,
+                    inner, inner, inner, inner, with_alpha(col_bg(), 0.92f), PIXMAN_OP_OVER);
 }
 
-static void draw_capacity_bars(pixman_image_t *dst, int x, int y, int w, int h,
-                               int nbars, const double *vals, Color fg,
-                               int pad_x, int pad_y, int gap)
+static void draw_symmetric_bars(pixman_image_t *dst, int x, int y, int w, int h,
+                                int nbars, const double *vals, Color accent)
 {
     if (nbars < 1)
         return;
+    int S = g_bar_scale;
+    int pad_x = 10 * S;
     int avail_w = w - 2 * pad_x;
+    int gap = 4 * S;
     int bw = (avail_w - (nbars - 1) * gap) / nbars;
-    if (bw < 1)
-        bw = 1;
+    if (bw < 1) bw = 1;
     int total_w = nbars * bw + (nbars - 1) * gap;
     int bx = x + (w - total_w) / 2;
-    int base = y + h - pad_y;
-    int max_h = h - 2 * pad_y;
-    if (max_h < 2)
-        max_h = 2;
-    int minh = 2 * g_bar_scale;
-    if (minh > max_h)
-        minh = max_h;
+    int cy = y + (h - 4 * S) / 2;
+    int max_h = h - 10 * S;
+    if (max_h < 2 * S) max_h = 2 * S;
+    int min_h = 4 * S;
+    if (min_h > max_h) min_h = max_h;
     int rad = (bw + 1) / 2;
     for (int i = 0; i < nbars; i++) {
         int px = bx + i * (bw + gap);
-        fill_round_rect(dst, px, y + pad_y, bw, max_h, rad, rad, rad, rad,
-                        with_alpha(fg, 0.15f), PIXMAN_OP_OVER);
+        fill_round_rect(dst, px, cy - max_h / 2, bw, max_h, rad, rad, rad, rad,
+                        with_alpha(accent, 0.07f), PIXMAN_OP_OVER);
         double v = vals ? vals[i] : 0.0;
-        int bh = (int)(v * max_h + 0.5);
-        if (bh < minh)
-            bh = minh;
-        if (bh > max_h)
-            bh = max_h;
-        fill_round_rect(dst, px, base - bh, bw, bh, rad, rad, rad, rad,
-                        with_alpha(fg, 0.85f), PIXMAN_OP_OVER);
+        v = CLAMP(v, 0.0, 1.0);
+        int bh = min_h + (int)(v * (max_h - min_h) + 0.5);
+        if (bh > max_h) bh = max_h;
+        fill_round_rect(dst, px, cy - bh / 2, bw, bh, rad, rad, rad, rad,
+                        with_alpha(accent, 0.86f), PIXMAN_OP_OVER);
+    }
+    int gy = y + h - 2 * S;
+    fill_round_rect(dst, x + pad_x, gy, avail_w, 1 * S, S, S, S, S,
+                    with_alpha(accent, 0.24f), PIXMAN_OP_OVER);
+}
+
+static void draw_sparkline(pixman_image_t *dst, int x, int y, int w, int h,
+                           const double *hist, int head, Color color)
+{
+    if (w <= 1 || h <= 1)
+        return;
+    int S = g_bar_scale;
+    for (int px = 0; px < w; px++) {
+        double pos = (double)px / (double)(w - 1) * (double)(SPARK_LEN - 1);
+        int i0 = (int)pos;
+        if (i0 >= SPARK_LEN - 1) {
+            i0 = SPARK_LEN - 1;
+        }
+        double frac = pos - i0;
+        int idx0 = (head + i0) % SPARK_LEN;
+        int idx1 = (head + i0 + 1) % SPARK_LEN;
+        double v0 = hist[idx0];
+        double v1 = i0 + 1 < SPARK_LEN ? hist[idx1] : v0;
+        double v = v0 + (v1 - v0) * frac;
+        v = CLAMP(v, 0.0, 100.0);
+        int py = y + h - 1 - (int)((v / 100.0) * (double)(h - 1) + 0.5);
+        if (py < y) py = y;
+        if (py >= y + h) py = y + h - 1;
+        fill_rect_op(dst, x + px, py - S, 1, 2 * S, with_alpha(color, 0.88f), PIXMAN_OP_OVER);
     }
 }
 
@@ -1885,15 +2096,23 @@ static void draw_module_content(pixman_image_t *dst, ModuleId id, Rect *r)
 
     switch (id) {
     case MOD_LAUNCHER: {
-        int bw1 = 20 * S, bw2 = 14 * S, bh = 3 * S, gap = 4 * S;
+        int pad_x = 10 * S;
+        int ix = x + pad_x;
+        int rx = x + w - pad_x;
+        int bw1 = 14 * S, bw2 = 9 * S, bh = 2 * S, gap = 4 * S;
         int total = 3 * bh + 2 * gap;
         int top = y + (h - total) / 2;
-        int cx = x + w / 2;
         int rr = bh / 2;
-        Color lc = with_alpha(fg, 0.85f);
-        fill_round_rect(dst, cx - bw1 / 2, top, bw1, bh, rr, rr, rr, rr, lc, PIXMAN_OP_OVER);
-        fill_round_rect(dst, cx - bw2 / 2, top + bh + gap, bw2, bh, rr, rr, rr, rr, lc, PIXMAN_OP_OVER);
-        fill_round_rect(dst, cx - bw1 / 2, top + 2 * (bh + gap), bw1, bh, rr, rr, rr, rr, lc, PIXMAN_OP_OVER);
+        Color lc = with_alpha(col_subtext(), 0.82f);
+        fill_round_rect(dst, ix, top, bw1, bh, rr, rr, rr, rr, lc, PIXMAN_OP_OVER);
+        fill_round_rect(dst, ix, top + bh + gap, bw2, bh, rr, rr, rr, rr, lc, PIXMAN_OP_OVER);
+        fill_round_rect(dst, ix, top + 2 * (bh + gap), bw1, bh, rr, rr, rr, rr, lc, PIXMAN_OP_OVER);
+        int cy = y + h / 2;
+        int gr = 5 * S, dr = 2 * S;
+        fill_round_rect(dst, rx - gr, cy - gr, 2 * gr, 2 * gr, gr, gr, gr, gr,
+                        with_alpha(c1, 0.12f), PIXMAN_OP_OVER);
+        fill_round_rect(dst, rx - dr, cy - dr, 2 * dr, 2 * dr, dr, dr, dr, dr,
+                        with_alpha(c1, 0.80f), PIXMAN_OP_OVER);
         break;
     }
     case MOD_CLOCK: {
@@ -1903,66 +2122,138 @@ static void draw_module_content(pixman_image_t *dst, ModuleId id, Rect *r)
         char date[64], hm[32];
         strftime(date, sizeof(date), "%A, %d %b", &tmv);
         strftime(hm, sizeof(hm), "%H:%M", &tmv);
-        int gap = 1 * S;
+        int dtw = text_width(fs, date);
+        int gap = 5 * S;
         int total = fs->height + gap + fb->height;
         int top = y + (h - total) / 2;
         int b1 = top + (fs->height + fs->ascent - fs->descent) / 2;
         int b2 = top + fs->height + gap + (fb->height + fb->ascent - fb->descent) / 2;
-        draw_centered_line(dst, fs, x, w, b1, date, with_alpha(fg, 0.80f));
-        draw_centered_line(dst, fb, x, w, b2, hm, fg);
+        draw_text(dst, fs, x + (w - dtw) / 2, b1, date,
+                  with_alpha(col_primary(), 0.90f), 0, false);
+        int tw = text_width(fb, hm);
+        int tx = x + (w - tw) / 2;
+        Color halo = with_alpha(col_primary(), 0.09f);
+        draw_text(dst, fb, tx - S, b2, hm, halo, 0, false);
+        draw_text(dst, fb, tx + S, b2, hm, halo, 0, false);
+        draw_text(dst, fb, tx, b2 - S, hm, halo, 0, false);
+        draw_text(dst, fb, tx, b2 + S, hm, halo, 0, false);
+        draw_text(dst, fb, tx, b2, hm, col_bright(), 0, false);
         break;
     }
-    case MOD_CAVA: {
-        int n = CLAMP(g_cava.nbars, 1, MAX_CAVA_BARS);
-        draw_capacity_bars(dst, x, y, w, h, n, g_cava.cur, fg, 10 * S, 9 * S, 2 * S);
+    case MOD_WORKSPACES: {
+        int pad_x = 10 * S;
+        int ix = x + pad_x, iw = w - 2 * pad_x;
+        int cell_w = iw / 5;
+        int baseline = baseline_for(fs, y, h);
+        for (int i = 0; i < 5; i++) {
+            bool active = g_workspaces.valid ? g_workspaces.tag[i].active : (i == 0);
+            bool urgent = g_workspaces.valid && g_workspaces.tag[i].urgent;
+            int clients = g_workspaces.valid ? g_workspaces.tag[i].clients : 0;
+            int cx = ix + i * cell_w + cell_w / 2;
+            if (active) {
+                int pw = 26 * S, ph = 20 * S;
+                int px = cx - pw / 2, py = y + (h - ph) / 2;
+                fill_round_rect(dst, px - 2 * S, py - 2 * S, pw + 4 * S, ph + 4 * S,
+                                (ph + 4 * S) / 2, (ph + 4 * S) / 2,
+                                (ph + 4 * S) / 2, (ph + 4 * S) / 2,
+                                with_alpha(c1, 0.10f), PIXMAN_OP_OVER);
+                draw_glass_pill(dst, px, py, pw, ph, with_alpha(c1, 0.88f),
+                                with_alpha(col_bg(), 0.78f), 1 * S);
+            }
+            char num[8];
+            snprintf(num, sizeof(num), "%d", i + 1);
+            Color tc;
+            if (active)
+                tc = col_bright();
+            else if (urgent)
+                tc = with_alpha(col_focus(), 0.92f);
+            else
+                tc = with_alpha(col_subtext(), clients > 0 ? 0.55f : 0.32f);
+            int nw = text_width(fs, num);
+            draw_text(dst, fs, cx - nw / 2, baseline, num, tc, 0, false);
+        }
         break;
     }
     case MOD_MUSIC: {
-        if (!g_music.valid)
+        int cpx = x + 10 * S, cpw = w - 20 * S;
+        int cph = h - 6 * S, cpy = y + (h - cph) / 2;
+        bool show_text = g_music.valid;
+        Color border = with_alpha(c1, show_text ? 0.32f : 0.15f);
+        Color fill = show_text ? with_alpha(col_bg(), 0.50f) : with_alpha(col_bg(), 0.32f);
+        draw_glass_pill(dst, cpx, cpy, cpw, cph, border, fill, 1 * S);
+        int pad = 9 * S;
+        int baseline = baseline_for(fs, cpy, cph);
+        const char *note = "♫";
+        int icon_w = text_width(fs, note);
+        int icon_x = cpx + pad;
+        draw_text(dst, fs, icon_x, baseline, note,
+                  with_alpha(c1, show_text ? 0.95f : 0.30f), 0, false);
+        if (!show_text)
             break;
-        int pad_x = 9 * S;
-        int inner_x = x + pad_x;
-        int inner_w = w - 2 * pad_x;
-        int baseline = baseline_for(fs, y, h);
+        int text_x = icon_x + icon_w + 4 * S;
+        int text_right = cpx + cpw - pad;
+        int avail = text_right - text_x;
+        if (avail <= 0)
+            break;
         const char *text = g_music.display;
         int tw = text_width(fs, text);
+        Color tcol = with_alpha(col_text(), 0.96f);
         pixman_region32_t clip;
-        pixman_region32_init_rect(&clip, inner_x, y, inner_w, h);
+        pixman_region32_init_rect(&clip, text_x, cpy, avail, cph);
         pixman_image_set_clip_region32(dst, &clip);
-        if (tw <= inner_w) {
-            draw_text(dst, fs, inner_x + (inner_w - tw) / 2, baseline, text, fg, 0, false);
-        } else if (g_music.playing) {
+        if (tw <= avail) {
+            draw_text(dst, fs, text_x, baseline, text, tcol, 0, false);
+        } else {
             int cycle = tw + 24 * S;
             int64_t elapsed = g_now_ms - g_music.scroll_t0_ms;
-            int offset = (int)((elapsed * 18 * S / 1000) % cycle);
-            draw_text(dst, fs, inner_x - offset, baseline, text, fg, 0, false);
+            if (elapsed < 0) elapsed = 0;
+            int offset = (int)((elapsed * 24 * S / 1000) % cycle);
+            draw_text(dst, fs, text_x - offset, baseline, text, tcol, 0, false);
             g_marquee_active = true;
             g_next_marquee_ms = g_now_ms + 50;
-        } else {
-            draw_text(dst, fs, inner_x, baseline, text, fg, inner_x + inner_w, true);
         }
         pixman_image_set_clip_region32(dst, NULL);
         pixman_region32_fini(&clip);
         break;
     }
+    case MOD_CAVA: {
+        int n = CLAMP(g_cava.nbars, 1, MAX_CAVA_BARS);
+        draw_symmetric_bars(dst, x, y, w, h, n, g_cava.cur, c1);
+        break;
+    }
     case MOD_CPU:
-        draw_metric_module(dst, r, "CPU", g_cpu.value, fg);
+        draw_metric_module(dst, r, "CPU", g_cpu.value, c1, fg);
         break;
     case MOD_RAM:
-        draw_metric_module(dst, r, "RAM", g_ram.value, fg);
+        draw_metric_module(dst, r, "RAM", g_ram.value, c1, fg);
         break;
     case MOD_UPDATES: {
-        struct fcft_font *ufs = g_font_small ? g_font_small : fm;
-        char l1[32] = "Actualizaciones";
-        char l2[48];
+        struct fcft_font *ufs = g_font_tiny ? g_font_tiny : fs;
+        int pad_x = 6 * S;
+        int ix = x + pad_x, iw = w - 2 * pad_x;
+        int baseline = baseline_for(ufs, y, h);
+        draw_text(dst, ufs, ix, baseline, "Actualizaciones",
+                  with_alpha(col_subtext(), 0.92f), 0, false);
+        char txt[16];
         if (!g_updates.valid)
-            snprintf(l2, sizeof(l2), "…");
+            snprintf(txt, sizeof(txt), "…");
+        else if (g_updates.count > 99)
+            snprintf(txt, sizeof(txt), "99+");
         else if (g_updates.count > 0)
-            snprintf(l2, sizeof(l2), "%d pendientes", g_updates.count);
+            snprintf(txt, sizeof(txt), "%d", g_updates.count);
         else
-            snprintf(l2, sizeof(l2), "Al día");
-        const char *lines[] = { l1, l2 };
-        draw_multiline(dst, ufs, x, y, w, h, lines, 2, fg, 1 * S);
+            snprintf(txt, sizeof(txt), "Al día");
+        int tw = text_width(ufs, txt);
+        int ph = 18 * S;
+        int pw = tw + 8 * S;
+        if (pw < 24 * S) pw = 24 * S;
+        int px = ix + iw - pw;
+        int py = y + (h - ph) / 2;
+        int rr = ph / 2;
+        fill_round_rect(dst, px, py, pw, ph, rr, rr, rr, rr,
+                        with_alpha(c1, 0.95f), PIXMAN_OP_OVER);
+        int pb = py + (ph + ufs->ascent - ufs->descent) / 2;
+        draw_text(dst, ufs, px + (pw - tw) / 2, pb, txt, rgb((int)g_cfg.color_bg), 0, false);
         break;
     }
     case MOD_NET: {
@@ -1971,38 +2262,65 @@ static void draw_module_content(pixman_image_t *dst, ModuleId id, Rect *r)
         fmt_rate(g_net.tx_bps, txs, sizeof(txs));
         int pad_x = 10 * S;
         int ix = x + pad_x, iw = w - 2 * pad_x;
-        int bar_h = 4 * S;
-        int row_gap = 4 * S;
-        int text_h = fs->height;
-        int block_h = text_h + 2 * S + bar_h;
-        int total = 2 * block_h + row_gap;
-        int top = y + (h - total) / 2;
-        int last = (g_net.head + SPARK_LEN - 1) % SPARK_LEN;
-        const double ratios[2] = {
-            g_net.hist_rx[last] / 100.0,
-            g_net.hist_tx[last] / 100.0
-        };
+        int row_h = 18 * S;
+        int top = y + (h - 2 * row_h) / 2;
         const char *labels[2] = { "RX", "TX" };
         const char *rates[2] = { rxs, txs };
+        const double *hists[2] = { g_net.hist_rx, g_net.hist_tx };
+        Color cols[2] = { col_secondary(), col_primary() };
         for (int i = 0; i < 2; i++) {
-            int baseline = top + (text_h + fs->ascent - fs->descent) / 2;
-            draw_text(dst, fs, ix, baseline, labels[i], fg, 0, false);
-            int rw = text_width(fs, rates[i]);
-            draw_text(dst, fs, ix + iw - rw, baseline, rates[i], fg, 0, false);
-            draw_pill(dst, ix, top + text_h + 2 * S, iw, bar_h, ratios[i], fg);
-            top += block_h + row_gap;
+            int ry = top + i * row_h;
+            int baseline = baseline_for(fs, ry, row_h);
+            draw_text(dst, fs, ix, baseline, labels[i],
+                      with_alpha(col_subtext(), 0.78f), 0, false);
+            draw_text(dst, fs, ix + 26 * S, baseline, rates[i],
+                      with_alpha(col_text(), 0.86f), 0, false);
+            int sx = ix + iw - 46 * S;
+            int sy = ry + (row_h - 12 * S) / 2;
+            draw_sparkline(dst, sx, sy, 46 * S, 12 * S, hists[i], g_net.head, cols[i]);
+        }
+        break;
+    }
+    case MOD_GITHUB: {
+        int pad_x = 10 * S, pad_y = 4 * S;
+        int aw = w - 2 * pad_x, ah = h - 2 * pad_y;
+        if (aw < 7 || ah < 4)
+            break;
+        int cw = aw / 7, ch = ah / 4;
+        int m = cw < ch ? cw : ch;
+        int dot = m * 55 / 100;
+        dot = CLAMP(dot, 3 * S, 8 * S);
+        int ox = x + pad_x + (aw - cw * 7) / 2;
+        int oy = y + pad_y + (ah - ch * 4) / 2;
+        for (int row = 0; row < 4; row++) {
+            for (int col = 0; col < 7; col++) {
+                int idx = row * 7 + col;
+                int lvl = (g_github.valid && idx < 28) ? g_github.level[idx] : 0;
+                Color dc;
+                switch (lvl) {
+                case 0: dc = with_alpha(col_surface(), 0.58f); break;
+                case 1: dc = with_alpha(col_secondary(), 0.52f); break;
+                case 2: dc = with_alpha(col_primary(), 0.78f); break;
+                case 3: dc = with_alpha(col_ok(), 0.86f); break;
+                default: dc = with_alpha(col_ok(), 0.98f); break;
+                }
+                int dx = ox + col * cw + (cw - dot) / 2;
+                int dy = oy + row * ch + (ch - dot) / 2;
+                fill_round_rect(dst, dx, dy, dot, dot, dot / 2, dot / 2, dot / 2, dot / 2,
+                                dc, PIXMAN_OP_OVER);
+            }
         }
         break;
     }
     case MOD_VOLUME:
-        draw_control_module(dst, MOD_VOLUME, r, fg, g_volume.valid, g_volume.muted, g_volume.pct);
+        draw_control_module(dst, MOD_VOLUME, r, c1, g_volume.valid, g_volume.muted, g_volume.pct);
         break;
     case MOD_BACKLIGHT:
-        draw_control_module(dst, MOD_BACKLIGHT, r, fg, g_backlight.has, false, g_backlight.pct);
+        draw_control_module(dst, MOD_BACKLIGHT, r, c1, g_backlight.has, false, g_backlight.pct);
         break;
     case MOD_BATTERY:
         draw_metric_module(dst, r, g_battery.charging ? "Cargando" : "Batería",
-                           g_battery.pct, fg);
+                           g_battery.pct, c1, fg);
         break;
     default: break;
     }
@@ -2635,7 +2953,8 @@ static void reload_config(void)
     g_style_sig = -1;
     for (int i = 0; i < JOB_COUNT; i++)
         g_jobs[i].next_run_ms = g_now_ms + 200;
-    if (g_cava.running) {
+    if (g_cava.running && g_cava.pid > 0) {
+        kill(-g_cava.pid, SIGTERM);
         kill(g_cava.pid, SIGTERM);
         if (g_cava.fd >= 0)
             close(g_cava.fd);
@@ -2682,6 +3001,7 @@ static void resolve_default_paths(void)
 static void cleanup(void)
 {
     if (g_cava.running && g_cava.pid > 0) {
+        kill(-g_cava.pid, SIGTERM);
         kill(g_cava.pid, SIGTERM);
         if (g_cava.fd >= 0)
             close(g_cava.fd);
@@ -2700,6 +3020,10 @@ static void cleanup(void)
         b = next;
     }
     g_buffers = NULL;
+    if (g_cava.running && g_cava.pid > 0) {
+        kill(-g_cava.pid, SIGKILL);
+        kill(g_cava.pid, SIGKILL);
+    }
     if (g_bg_cache) {
         pixman_image_unref(g_bg_cache);
         g_bg_cache = NULL;
@@ -2707,6 +3031,7 @@ static void cleanup(void)
     if (g_font_small) fcft_destroy(g_font_small);
     if (g_font_med) fcft_destroy(g_font_med);
     if (g_font_big) fcft_destroy(g_font_big);
+    if (g_font_tiny) fcft_destroy(g_font_tiny);
     if (g_layer_surface) zwlr_layer_surface_v1_destroy(g_layer_surface);
     if (g_surface) wl_surface_destroy(g_surface);
     if (g_pointer) wl_pointer_destroy(g_pointer);

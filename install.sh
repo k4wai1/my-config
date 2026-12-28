@@ -88,10 +88,12 @@ link_path "$DOTFILES/mango/scripts" "$CONFIG/mango/scripts"
 link_path "$DOTFILES/waybar" "$CONFIG/waybar"
 link_path "$DOTFILES/vitbar" "$CONFIG/vitbar"
 link_path "$DOTFILES/rofi" "$CONFIG/rofi"
+link_path "$DOTFILES/fuzzel" "$CONFIG/fuzzel"
 link_path "$DOTFILES/mako" "$CONFIG/mako"
 link_path "$DOTFILES/foot" "$CONFIG/foot"
 link_path "$DOTFILES/startpage" "$CONFIG/startpage"
 link_path "$DOTFILES/btop/themes/catppuccin_mocha.theme" "$CONFIG/btop/themes/catppuccin_mocha.theme"
+link_path "$DOTFILES/btop/themes/active.theme" "$CONFIG/btop/themes/active.theme"
 link_path "$DOTFILES/btop/btop.conf" "$CONFIG/btop/btop.conf"
 link_path "$DOTFILES/cava/config" "$CONFIG/cava/config"
 
@@ -123,6 +125,7 @@ seed_wallpapers
 echo "==> Ajustando permisos"
 chmod +x "$DOTFILES"/mango/scripts/*.sh "$DOTFILES/mango/scripts/wallpaperctl"
 chmod +x "$DOTFILES"/waybar/scripts/*.sh
+chmod +x "$DOTFILES"/vitbar/scripts/*.sh
 chmod +x "$DOTFILES/install.sh" "$DOTFILES/make_share_zip.sh" "$HOME/.dotfiles_rebuild.sh"
 
 install_vitbar

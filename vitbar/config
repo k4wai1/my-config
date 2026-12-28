@@ -1,6 +1,6 @@
 # ==========================================================
 #  vitbar - bar Wayland minimalista (pixman + fcft + wl_shm)
-#  Inspirada en dwlb, pensada para MangoWC / wlroots en Void
+#  Estetica Hyper-Minimalist Neon Pastel Glassmorphism
 # ==========================================================
 
 # Geometria (px logicos)
@@ -9,13 +9,13 @@ margin_top = 12
 margin_right = 10
 margin_bottom = 12
 margin_left = 12
-padding_top = 8
-padding_bottom = 8
+padding_top = 12
+padding_bottom = 12
 capsule_margin_x = 10
 capsule_gap = 8
-radius = 16
+radius = 14
 capsule_radius = 12
-continuous_radius = 14
+continuous_radius = 12
 
 # Reservar espacio en el borde izquierdo (1) o flotar encima (0)
 reserve_space = 1
@@ -24,18 +24,31 @@ reserve_space = 1
 font = JetBrainsMono Nerd Font
 font_small = 9
 font_med = 10
-font_big = 20
+font_big = 32
+
+# --- Paleta (RRGGBB sin #, recarga en caliente con SIGHUP) ----
+color_bg = 0d0e14
+color_bg_alpha = 0.85
+color_surface = 313244
+color_text = cdd6f4
+color_subtext = bac2de
+color_bright = e8ebf7
+color_primary = cba6f7
+color_secondary = 89dceb
+color_ok = a6e3a1
+color_focus = f5c2e7
+color_crit = f38ba8
 
 # Salida de video (vacio = primera salida detectada)
 output =
 
 # Orden de modulos por grupos (top / center / bottom)
-modules_top = launcher clock cava music
-modules_center = cpu ram updates
-modules_bottom = net backlight volume battery
+modules_top = launcher clock workspaces music cava
+modules_center = cpu ram updates net github
+modules_bottom = volume backlight battery
 
 # --- Acciones por modulo -----------------------------------
-launcher_click = rofi -show drun
+launcher_click = fuzzel
 launcher_right = ~/.config/mango/scripts/wallpaper_selector.sh
 music_click = playerctl play-pause
 music_right = playerctl next
@@ -45,20 +58,25 @@ cpu_click = footclient -e btop
 ram_click = footclient -e btop
 updates_click = footclient -e sh -c 'sudo xbps-install -Su; echo; printf "Presiona Enter para salir..."; read'
 volume_click = pavucontrol
-volume_scroll_up = sh -c 'pactl set-sink-volume @DEFAULT_SINK@ +5% 2>/dev/null || wpctl set-volume -l 1.5 @DEFAULT_AUDIO_SINK@ 5%+ 2>/dev/null || amixer -q sset Master 5%+ 2>/dev/null'
-volume_scroll_down = sh -c 'pactl set-sink-volume @DEFAULT_SINK@ -5% 2>/dev/null || wpctl set-volume -l 1.5 @DEFAULT_AUDIO_SINK@ 5%- 2>/dev/null || amixer -q sset Master 5%- 2>/dev/null'
-backlight_scroll_up = brightnessctl set +5%
-backlight_scroll_down = brightnessctl set 5%-
+volume_scroll_up = ~/.config/vitbar/scripts/volume.sh up
+volume_scroll_down = ~/.config/vitbar/scripts/volume.sh down
+backlight_click = ~/.config/vitbar/scripts/brightness.sh up
+backlight_scroll_up = ~/.config/vitbar/scripts/brightness.sh up
+backlight_scroll_down = ~/.config/vitbar/scripts/brightness.sh down
 
 # --- Comandos de datos -------------------------------------
 cava_cmd = cava -p ~/.config/vitbar/cava.conf
 cava_bars = 14
 music_cmd = playerctl metadata --format '{{status}}|{{artist}}|{{title}}' 2>/dev/null
-volume_cmd = sh -c 'if pactl get-sink-volume @DEFAULT_SINK@ >/dev/null 2>&1; then pactl get-sink-volume @DEFAULT_SINK@ | head -n1; pactl get-sink-mute @DEFAULT_SINK@ | head -n1; elif command -v wpctl >/dev/null 2>&1 && wpctl get-volume @DEFAULT_AUDIO_SINK@ >/dev/null 2>&1; then wpctl get-volume @DEFAULT_AUDIO_SINK@; elif command -v amixer >/dev/null 2>&1; then amixer sget Master 2>/dev/null; fi'
-updates_cmd = sh -c 'xbps-install -un 2>/dev/null | grep -c .'
+volume_cmd = sh -c 'if amixer -M sget Master >/dev/null 2>&1; then amixer -M sget Master; elif pactl get-sink-volume @DEFAULT_SINK@ >/dev/null 2>&1; then pactl get-sink-volume @DEFAULT_SINK@ | head -n1; pactl get-sink-mute @DEFAULT_SINK@ | head -n1; elif command -v wpctl >/dev/null 2>&1 && wpctl get-volume @DEFAULT_AUDIO_SINK@ >/dev/null 2>&1; then wpctl get-volume @DEFAULT_AUDIO_SINK@; fi'
+updates_cmd = ~/.config/vitbar/scripts/updates.sh count
+workspaces_cmd = mmsg get all-tags 2>/dev/null
+github_cmd = ~/.config/vitbar/scripts/github_contrib.sh
 
 # --- Intervalos (segundos) ---------------------------------
 interval_metrics = 1
 interval_music = 2
 interval_volume = 2
 interval_updates = 3600
+interval_workspaces = 1
+interval_github = 1800

@@ -11,9 +11,16 @@ sudo xbps-install -Sy \
   pixman-devel wayland-devel wayland-protocols fcft-devel fontconfig-devel \
   pipewire wireplumber pulseaudio-utils alsa-utils pavucontrol brightnessctl \
   cava playerctl mpv mpv-mpris ffmpeg \
-  rofi mako foot btop swaybg \
-  grim slurp ImageMagick chafa fzf wl-clipboard
+  fuzzel rofi mako foot btop swaybg \
+  grim slurp ImageMagick chafa fzf wl-clipboard gh jq librsvg libnotify zip \
+  wf-recorder
 ```
+
+`fuzzel` es el lanzador principal (`ALT+d`, clic en `vitbar`, panel rápido y menús
+`--dmenu`); `rofi` se conserva para el selector de fondos (`rofi/wallpaper.rasi`) y
+como fallback de los menús `--dmenu`. El resto de paquetes de la sección
+[Aplicaciones y opcionales](#aplicaciones-y-opcionales) no son necesarios para el
+arranque del rice.
 
 ## Vitbar (compilación y ejecución)
 
@@ -59,7 +66,7 @@ sudo usermod -aG video "$USER"
 | `playerctl` | Lectura de estado/metadatos MPRIS para el módulo de música |
 | `mpv` | Reproductor usado por `gophertube` |
 | `mpv-mpris` | Plugin que expone `mpv` por MPRIS |
-| `ffmpeg` | Pruebas de audio y generación de tonos (`sine`) |
+| `ffmpeg` | Grabación de pantalla (`screen_record.sh`, con `grim`) y pruebas de audio (`sine`) |
 | `gophertube` (`/usr/local/bin/gophertube`) | Front-end de YouTube sobre `mpv` + `fzf` + `chafa` |
 
 `mpv` necesita el plugin MPRIS enlazado en su configuración de usuario
@@ -77,29 +84,61 @@ playerctl -l
 playerctl metadata --format '{{status}}|{{artist}}|{{title}}'
 ```
 
+## Workspaces y GitHub (vitbar)
+
+| Paquete / binario | Uso |
+| --- | --- |
+| `mmsg` (MangoWC) | `mmsg get all-tags` para el módulo de workspaces |
+| `gh` | Consulta GraphQL de contribuciones y login del usuario |
+| `jq` | Procesado del JSON de contribuciones en `scripts/github_contrib.sh` |
+
+Los scripts auxiliares viven en `vitbar/scripts/` (`marquee.sh`,
+`volume.sh`, `brightness.sh`, `updates.sh`, `github_contrib.sh`). La
+caché de GitHub queda en `~/.cache/vitbar/github.txt` (TTL por defecto
+1800 s, configurable con `VITBAR_GITHUB_TTL`).
+
 ## Escritorio y utilidades
 
 | Paquete / binario | Uso |
 | --- | --- |
-| `mangowc` | Compositor Wayland (build local) |
+| `mangowc` (`mango`, `mmsg`) | Compositor Wayland y control IPC |
 | `waybar` | Barra alternativa; `toggle_waybar.sh` alterna con `vitbar` |
-| `rofi` | Lanzador y selector de fondos |
-| `mako` | Notificaciones |
-| `foot` | Terminal (`foot --server` en autostart) |
-| `btop` | Monitor de recursos con tema Catppuccin Mocha |
+| `rofi` | Selector visual de fondos (`wallpaper_selector.sh` + `rofi/wallpaper.rasi`) y fallback `--dmenu` |
+| `fuzzel` | Lanzador principal (`ALT+d`, `vitbar/config:launcher_click`, `scratchpad_hub.sh`, menús `--dmenu`) |
+| `mako` (`makoctl`) | Notificaciones y control de éstas |
+| `foot` (`footclient`) | Terminal (`foot --server` en autostart) |
+| `btop` | Monitor de recursos con tema `active.theme` |
 | `swaybg` | Fondos de pantalla (vía scripts de Mango) |
-| `wl-clipboard` | Portapapeles Wayland |
+| `wl-clipboard` (`wl-copy`, `wl-paste`) | Portapapeles Wayland |
 | `xorg-server-xwayland` | Compatibilidad con apps X11 |
+| `xbps` (`xbps-install`, `xbps-install -un`) | Gestor de paquetes y módulo de actualizaciones |
 
 ## Captura, previsualización y diagnóstico
 
 | Paquete / binario | Uso |
 | --- | --- |
-| `grim`, `slurp` | Capturas y selección de región |
+| `grim`, `slurp` | Capturas y selección de región; `grim` también hace de fallback de grabación |
+| `wf-recorder` | Grabación nativa de pantalla por `wlr-screencopy` (preferida por `screen_record.sh`) |
 | `ImageMagick` (`magick`) | Recortar/escalar capturas de prueba |
 | `chafa` | Previsualización de miniaturas en `gophertube`/terminal |
 | `fzf` | Búsqueda interactiva en `gophertube` |
 | `xbps` (`xbps-install -un`) | Módulo de actualizaciones y `xbps-install -Su` |
+
+## Aplicaciones y opcionales
+
+| Paquete / binario | Estado | Uso |
+| --- | --- | --- |
+| `kitty` | Opcional (fondos animados) | `kitty +kitten panel` para fondos `live:*` en `wallpaperctl` y terminal alternativa (`SUPER+ALT+Return`) |
+| `librsvg` (`rsvg-convert`) | Opcional (fondos SVG) | Convierte SVG a PNG en `mango/scripts/wallpaperctl` (fallback `magick`/`convert`) |
+| `libnotify` (`notify-send`) | Opcional | Notificaciones de `screenshot.sh`, `theme_apply.sh` y `wallpaperctl`; tolera ausencia |
+| `zip` | Opcional | Empaquetado de `make_share_zip.sh` (`dotfiles_texto.zip`) |
+| `waybar-module-music` | Solo fallback `waybar` | Módulo `custom/music` de `waybar/config.jsonc` |
+| `alacritty` | Opcional | Terminal alternativa (`ALT+SHIFT+Return`) |
+| `brave-origin` | Opcional | Navegador de `ALT+b` con `startpage/index.html` |
+| `luciole` | Opcional | Gestor de archivos (`ALT+e` y `scratchpad_hub.sh`) |
+| `micro` | Opcional | Editor en `footclient -e micro` (`ALT+m`) |
+| `cmatrix` | Opcional (fondo `live:matrix`) | Animación del fondo `live:matrix` (`wallpapers/live/matrix/wallpaper.toml`) |
+| `weathr`, `tempest` | Opcional (fondos `live:*`) | Animaciones de `wallpapers/live/weathr` y `wallpapers/live/tempest` |
 
 ## Verificación rápida
 
