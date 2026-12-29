@@ -7,16 +7,16 @@ follow_symlinks = false
 palette = "active"
 
 [palettes.active]
-bg = "#24283b"
-surface = "#414868"
-text = "#c0caf5"
-subtext = "#a9b1d6"
-bright = "#d5d6db"
-primary = "#7aa2f7"
-secondary = "#7dcfff"
-ok = "#9ece6a"
-focus = "#bb9af7"
-crit = "#f7768e"
+bg = "#1e1e2e"
+surface = "#313244"
+text = "#cdd6f4"
+subtext = "#bac2de"
+bright = "#e8ebf7"
+primary = "#cba6f7"
+secondary = "#89dceb"
+ok = "#a6e3a1"
+focus = "#f5c2e7"
+crit = "#f38ba8"
 
 [directory]
 style = "bold fg:primary"

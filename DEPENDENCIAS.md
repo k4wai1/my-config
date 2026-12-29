@@ -13,7 +13,7 @@ sudo xbps-install -Sy \
   cava playerctl mpv mpv-mpris ffmpeg \
   fuzzel rofi mako foot btop swaybg \
   grim slurp ImageMagick chafa fzf wl-clipboard gh jq librsvg libnotify zip \
-  wf-recorder cliphist starship
+  wf-recorder cliphist starship zsh zsh-autosuggestions zsh-syntax-highlighting
 ```
 
 `fuzzel` es el lanzador principal (`ALT+d`, clic en `vitbar`, panel rápido y menús
@@ -48,7 +48,7 @@ make -C vitbar install PREFIX="$HOME/.local"
 | `alsa-utils` (`amixer`) | Fallback de volumen por ALSA |
 | `pavucontrol` | Clic en el módulo de volumen de `vitbar` |
 | `brightnessctl` | Fallback de brillo; `vitbar` escribe directo en `/sys/class/backlight` |
-| `cava` | Visualizador de audio (salida raw ASCII hacia `vitbar`) |
+| `cava` | Visualizador de audio (salida raw ASCII hacia `vitbar`; `vitbar/config` fija `/usr/bin/cava` por requerir soporte `pipewire`) |
 
 El usuario debe pertenecer al grupo `video` para escribir el brillo por sysfs:
 
@@ -112,6 +112,9 @@ caché de GitHub queda en `~/.cache/vitbar/github.txt` (TTL por defecto
 | `wl-clipboard` (`wl-copy`, `wl-paste`) | Portapapeles Wayland y watchers de historial |
 | `cliphist` | Historial del portapapeles (`ALT+v` → `clipboard_menu.sh`, watchers en `autostart.sh`) |
 | `starship` | Prompt minimalista con `[palettes.active]` sincronizada por `theme_apply.sh` |
+| `zsh` | Shell interactivo ligero (`zsh/zshrc`, sin Oh My Zsh) |
+| `zsh-autosuggestions` | Sugerencias de historial en Zsh (`/usr/share/zsh/plugins/zsh-autosuggestions/`) |
+| `zsh-syntax-highlighting` | Resaltado de sintaxis en Zsh (`/usr/share/zsh/plugins/zsh-syntax-highlighting/`) |
 | `xorg-server-xwayland` | Compatibilidad con apps X11 |
 | `xbps` (`xbps-install`, `xbps-install -un`) | Gestor de paquetes y módulo de actualizaciones |
 
@@ -125,6 +128,26 @@ caché de GitHub queda en `~/.cache/vitbar/github.txt` (TTL por defecto
 | `chafa` | Previsualización de miniaturas en `gophertube`/terminal |
 | `fzf` | Búsqueda interactiva en `gophertube` |
 | `xbps` (`xbps-install -un`) | Módulo de actualizaciones y `xbps-install -Su` |
+
+## Shell (Zsh + Starship, Bash limpio)
+
+- `zsh/zshrc` → `~/.zshrc`: historial persistente, `compinit` con `menu select`,
+  PATH (`~/.local/bin` + `~/.opencode/bin`), aliases básicos, plugins y
+  `eval "$(starship init zsh)"`.
+- `zsh/zprofile` → `~/.zprofile` y `bash/bash_profile` → `~/.bash_profile`:
+  entorno de sesión Wayland (`XDG_RUNTIME_DIR`, D-Bus/AT-SPI2, arranque de
+  MangoWC en `tty2`, `WLR_DRM_NO_MODIFIERS=1`), versionado con respaldo en
+  `~/.config/backup_pre_dotfiles/`.
+- `bash/bashrc` → `~/.bashrc`: mínimo e interactivo, sin Oh My Bash ni `ble.sh`,
+  para no romper scripts heredados. Respaldo previo en `~/.bashrc.bak` y en
+  `~/.config/backup_pre_dotfiles/`.
+- `starship/starship.toml` → `~/.config/starship.toml` (paleta activa del tema).
+
+Instalación de Zsh y plugins (ya instalados en el sistema):
+
+```sh
+sudo xbps-install -Sy zsh zsh-autosuggestions zsh-syntax-highlighting
+```
 
 ## GTK / Qt / iconos y cursores
 

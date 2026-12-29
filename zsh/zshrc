@@ -1,0 +1,21 @@
+# zsh ligero con Starship (sin Oh My Zsh ni frameworks)
+HISTFILE="$HOME/.zsh_history"
+HISTSIZE=5000
+SAVEHIST=5000
+setopt share_history hist_ignore_dups hist_ignore_space
+
+autoload -Uz compinit && compinit
+zstyle ':completion:*' menu select
+
+export PATH="$HOME/.local/bin:$HOME/.opencode/bin:$PATH"
+
+alias ls='ls --color=auto'
+alias la='ls -A --color=auto'
+alias grep='grep --color=auto'
+
+[ -f /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh ] && \
+    source /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh
+[ -f /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ] && \
+    source /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+
+eval "$(starship init zsh)"

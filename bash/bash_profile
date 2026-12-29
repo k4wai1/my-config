@@ -1,0 +1,31 @@
+# .bash_profile (sesion Wayland + PATH;.versionado en my-config)
+
+export PATH="$HOME/.local/bin:$HOME/.opencode/bin:$PATH"
+[ -f "$HOME/.bashrc" ] && . "$HOME/.bashrc"
+
+# Wayland runtime dir (elogind lo define al entrar; fallback para otros shells)
+if [ -z "${XDG_RUNTIME_DIR:-}" ]; then
+    export XDG_RUNTIME_DIR="/run/user/$(id -u)"
+fi
+
+# D-Bus de sesion para AT-SPI2 / portales
+if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -d "$XDG_RUNTIME_DIR" ]; then
+    if [ ! -S "$XDG_RUNTIME_DIR/bus" ]; then
+        dbus-daemon --session --address="unix:path=$XDG_RUNTIME_DIR/bus" --fork --nopidfile >/dev/null 2>&1
+    fi
+    [ -S "$XDG_RUNTIME_DIR/bus" ] && export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
+fi
+
+# Activar AT-SPI2 para accesibilidad (inofensivo si no esta disponible)
+if [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ] && command -v dbus-send >/dev/null 2>&1; then
+    dbus-send --session --dest=org.a11y.Bus /org/a11y/bus \
+        org.freedesktop.DBus.Properties.Set string:org.a11y.Status \
+        string:IsEnabled variant:boolean:true >/dev/null 2>&1
+fi
+
+# Auto-arranque de MangoWC en la TTY Wayland
+if [ "$(tty)" = "/dev/tty2" ] && [ -z "${WAYLAND_DISPLAY:-}" ]; then
+    exec mango
+fi
+
+export WLR_DRM_NO_MODIFIERS=1

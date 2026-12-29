@@ -150,8 +150,10 @@ my-config/
 3. Crea `~/.dotfiles_rebuild.sh` para regenerar la config de Mango en caliente.
 4. Crea enlaces simbólicos en `~/.config`:
    - `mango/scripts`, `waybar`, `vitbar`, `rofi`, `fuzzel`, `mako`, `foot`,
-     `startpage`, `btop/themes/catppuccin_mocha.theme`, `btop/btop.conf`,
-     `cava/config`.
+     `startpage`, `gtk/gtk-3.0`, `gtk/gtk-4.0`, `qt/qt5ct`, `qt/qt6ct`,
+     `starship/starship.toml`, `btop/themes/catppuccin_mocha.theme`,
+     `btop/themes/active.theme`, `btop/btop.conf`, `cava/config`.
+   - `~/.bashrc -> bash/bashrc` y `~/.zshrc -> zsh/zshrc`.
 5. Prepara `~/Wallpapers/{images,live}` copiando semillas del repo y migrando fondos
    antiguos desde `~/Pictures/Wallpapers` a `images/migradas/` sin borrar originales.
 6. Da permisos de ejecución a scripts de Mango, Waybar, vitbar e instaladores.
@@ -511,6 +513,13 @@ Config `mako/config`:
     automática.
   - `vitbar/cava.conf`: salida raw ASCII por stdout (`bars=14`, rango 8) para que vitbar
     dibuje las barras con pixman.
+  - **Nota de depuración**: `vitbar/config:cava_cmd` apunta explícitamente a
+    `/usr/bin/cava` (paquete `cava-1.0.0_1`, compilado con `pipewire`). El binario
+    local `~/.local/bin/cava` precede en `PATH` pero fue compilado sin soporte
+    `pipewire` y fallaba al arrancar con `Error loading config. cava was built
+    without 'pipewire' input support` (stderr descartado por vitbar), dejando las
+    barras quietas sin proceso `cava` hijo. Fijar la ruta absoluta resuelve el
+    problema sin borrar el binario local.
 
 ---
 
@@ -572,11 +581,37 @@ para el resto de la interfaz. Se abre con `ALT+b` en Brave (`brave-origin`) apun
 - `starship/starship.toml`: prompt minimalista (`$directory$git_branch$character`,
   `scan_timeout=10`, `command_timeout=50`, sin `git_status` ni `cmd_duration`)
   con `palette = "active"` y `[palettes.active]` actualizado por `theme_apply.sh`.
-  Activación manual en el rc (sin sobrescribirlo):
-  `eval "$(starship init bash)"` o `eval "$(starship init zsh)"`.
-- `install.sh` enlaza `gtk/gtk-3.0`, `gtk/gtk-4.0`, `qt/qt5ct`, `qt/qt6ct` y
-  `starship/starship.toml` en `~/.config` con respaldo en
+  Activación manual en Bash: `eval "$(starship init bash)"`; en Zsh ya la hace
+  `zsh/zshrc` al final (`eval "$(starship init zsh)"`).
+- `install.sh` enlaza `gtk/gtk-3.0`, `gtk/gtk-4.0`, `qt/qt5ct`, `qt/qt6ct`,
+  `starship/starship.toml`, `bash/bashrc`, `bash/bash_profile`, `zsh/zshrc` y
+  `zsh/zprofile` en sus rutas de usuario con respaldo en
   `~/.config/backup_pre_dotfiles/`.
+
+### 14.2 Shell: Zsh ligero + Starship, Bash limpio
+
+- `zsh/zshrc` → `~/.zshrc`: sin Oh My Zsh ni frameworks; historial persistente
+  (`~/.zsh_history`, `HISTSIZE=5000`, `SAVEHIST=5000`, `share_history`,
+  `hist_ignore_dups`, `hist_ignore_space`), `autoload -Uz compinit && compinit`
+  con `zstyle ':completion:*' menu select`,
+  `PATH="$HOME/.local/bin:$HOME/.opencode/bin:$PATH"`, aliases `ls`/`la`/`grep`,
+  carga condicional de `zsh-autosuggestions` (0.7.1) y
+  `zsh-syntax-highlighting` (0.8.0) desde `/usr/share/zsh/plugins/`, y
+  `eval "$(starship init zsh)"` al final.
+- `zsh/zprofile` → `~/.zprofile` y `bash/bash_profile` → `~/.bash_profile`:
+  entorno de sesión Wayland heredado (`XDG_RUNTIME_DIR`, D-Bus/AT-SPI2,
+  auto-arranque de MangoWC en `tty2`, `WLR_DRM_NO_MODIFIERS=1`), para que
+  cambiar el shell por defecto no rompa la sesión ni los portales.
+- `bash/bashrc` → `~/.bashrc`: interactivo y usable (`[[ $- != *i* ]] && return`,
+  `PATH="$HOME/.local/bin:$HOME/.opencode/bin:$PATH"`, `bash_completion`,
+  aliases `ls`/`grep`); se retiraron `ble.sh` y Oh My Bash para no romper
+  scripts. Respaldo del original en `~/.bashrc.bak` y
+  `~/.config/backup_pre_dotfiles/.bashrc.pre_install`; el `.bash_profile`
+  previo está en `~/.bash_profile.bak` y
+  `~/.config/backup_pre_dotfiles/.bash_profile.pre_install`.
+- Instalados: `starship` 1.28.0, `zsh` 5.9.3, `zsh-autosuggestions` 0.7.1 y
+  `zsh-syntax-highlighting` 0.8.0. Shell por defecto: `/usr/bin/zsh`
+  (`chsh -s "$(command -v zsh)"` ya aplicado).
 
 ---
 
@@ -618,10 +653,10 @@ para el resto de la interfaz. Se abre con `ALT+b` en Brave (`brave-origin`) apun
 Presentes en el sistema: `mango`, `mmsg`, `vitbar`, `waybar`, `rofi`, `fuzzel`,
 `mako`, `foot`, `btop`, `cava`, `playerctl`, `swaybg`, `grim`, `slurp`, `wl-copy`,
 `gh`, `jq`, `xbps-install`, `pavucontrol`, `brightnessctl`, `amixer`, `pactl`,
-`wpctl`, `wf-recorder` (0.6.0, backend por defecto de `screen_record.sh`).
-Pendientes de instalar: `cliphist`, `starship`, `qt5ct`/`qt6ct` (sus configs y
-enlaces ya están listos; `cliphist` y `starship` se instalan con
-`sudo xbps-install -Sy cliphist starship`).
+`wpctl`, `wf-recorder` (0.6.0, backend por defecto de `screen_record.sh`),
+`cliphist` (0.7.0), `qt5ct`/`qt6ct`, `starship` (1.28.0), `zsh` (5.9.3),
+`zsh-autosuggestions` (0.7.1) y `zsh-syntax-highlighting` (0.8.0).
+Sin pendientes de instalación para el rice principal.
 
 > `DEPENDENCIAS.md` documenta todos los binarios anteriores, incluidos `fuzzel`,
 > `kitty`, `rsvg-convert`, `notify-send`/`libnotify`, `zip`, `waybar-module-music`,
@@ -642,6 +677,9 @@ Enlaces en `~/.config` (gestionados por `install.sh`):
 - `~/.config/mako -> /home/luis/my-config/mako`
 - `~/.config/foot -> /home/luis/my-config/foot`
 - `~/.config/startpage -> /home/luis/my-config/startpage`
+- `~/.config/starship.toml -> /home/luis/my-config/starship/starship.toml`
+- `~/.bashrc -> /home/luis/my-config/bash/bashrc`
+- `~/.zshrc -> /home/luis/my-config/zsh/zshrc`
 - `~/.config/btop/btop.conf`, `themes/catppuccin_mocha.theme` y `themes/active.theme`
 - `~/.config/cava/config`
 
@@ -717,6 +755,7 @@ fuzzel --version
 8. **SDD**: `docs/sdd/00..04` y los gates reflejan el estado final (`P0`..`P2-2`)
    más el bloque de portapapeles, GTK/Qt, `starship` y tercer tema.
    `grep -c '^bind=' mango/config.base.conf` = **69**.
-9. **Pendientes de instalación**: `cliphist` (`ALT+v` y watchers),
-   `starship` (prompt) y `qt5ct`/`qt6ct` (tema Qt) aún no están instalados en el
-   sistema; toda su configuración y enlaces ya están preparados en el repo.
+9. **Dependencias instaladas**: `starship` 1.28.0, `cliphist`, `qt5ct`/`qt6ct`,
+   `zsh` 5.9.3, `zsh-autosuggestions` y `zsh-syntax-highlighting` están
+   instalados; `zsh` es el shell por defecto (`/usr/bin/zsh`) y `bash` queda
+   usable con `~/.opencode/bin` en `PATH` y `bash_completion`.

@@ -1,0 +1,10 @@
+# .bashrc minimal y rapido (solo interactivo; sin Oh My Bash ni ble.sh)
+[[ $- != *i* ]] && return
+
+export PATH="$HOME/.local/bin:$HOME/.opencode/bin:$PATH"
+
+[ -f /usr/share/bash-completion/bash_completion ] && \
+    . /usr/share/bash-completion/bash_completion
+
+alias ls='ls --color=auto'
+alias grep='grep --color=auto'

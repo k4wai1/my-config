@@ -6,9 +6,9 @@ configuration {
 
 * {
     font: "JetBrains Mono, FiraCode Nerd Font 10";
-    background-color: #24283bd9;
-    text-color: #c0caf5;
-    border-color: #bb9af7;
+    background-color: #1e1e2ed9;
+    text-color: #cdd6f4;
+    border-color: #f5c2e7;
     border-radius: 12px;
     border-width: 2px;
     spacing: 6px;
@@ -21,8 +21,8 @@ window {
     width: 40%;
     border: 2px;
     border-radius: 12px;
-    border-color: #bb9af7;
-    background-color: #24283bd9;
+    border-color: #f5c2e7;
+    background-color: #1e1e2ed9;
     padding: 8px;
 }
 
@@ -32,21 +32,21 @@ mainbox {
 }
 
 inputbar {
-    background-color: #414868;
-    text-color: #c0caf5;
+    background-color: #313244;
+    text-color: #cdd6f4;
     border-radius: 8px;
     padding: 8px 12px;
     spacing: 8px;
 }
 
 prompt {
-    text-color: #bb9af7;
+    text-color: #f5c2e7;
 }
 
 entry {
     placeholder: "Buscar...";
-    placeholder-color: #a9b1d699;
-    text-color: #c0caf5;
+    placeholder-color: #bac2de99;
+    text-color: #cdd6f4;
 }
 
 listview {
@@ -61,51 +61,51 @@ element {
     padding: 8px 10px;
     border-radius: 8px;
     spacing: 10px;
-    text-color: #c0caf5;
+    text-color: #cdd6f4;
     background-color: transparent;
 }
 
 element-icon {
     size: 1.2em;
-    color: #7aa2f7;
+    color: #cba6f7;
 }
 
 element-text {
-    text-color: #c0caf5;
+    text-color: #cdd6f4;
 }
 
 element selected {
-    background-color: #bb9af7;
-    text-color: #24283b;
+    background-color: #f5c2e7;
+    text-color: #1e1e2e;
 }
 
 element selected element-icon {
-    color: #24283b;
+    color: #1e1e2e;
 }
 
 element selected element-text {
-    text-color: #24283b;
+    text-color: #1e1e2e;
 }
 
 element-text urgent {
-    text-color: #f7768e;
+    text-color: #f38ba8;
 }
 
 message {
     padding: 8px;
     border-radius: 8px;
-    background-color: #414868;
-    text-color: #c0caf5;
+    background-color: #313244;
+    text-color: #cdd6f4;
 }
 
 button {
-    text-color: #c0caf5;
-    background-color: #414868;
+    text-color: #cdd6f4;
+    background-color: #313244;
     border-radius: 8px;
     padding: 6px 10px;
 }
 
 button selected {
-    background-color: #bb9af7;
-    text-color: #24283b;
+    background-color: #f5c2e7;
+    text-color: #1e1e2e;
 }

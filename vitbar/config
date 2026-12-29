@@ -27,17 +27,17 @@ font_med = 10
 font_big = 32
 
 # --- Paleta (RRGGBB sin #, recarga en caliente con SIGHUP) ----
-color_bg = 1a1b26
+color_bg = 0d0e14
 color_bg_alpha = 0.85
-color_surface = 414868
-color_text = c0caf5
-color_subtext = a9b1d6
-color_bright = d5d6db
-color_primary = 7aa2f7
-color_secondary = 7dcfff
-color_ok = 9ece6a
-color_focus = bb9af7
-color_crit = f7768e
+color_surface = 313244
+color_text = cdd6f4
+color_subtext = bac2de
+color_bright = e8ebf7
+color_primary = cba6f7
+color_secondary = 89dceb
+color_ok = a6e3a1
+color_focus = f5c2e7
+color_crit = f38ba8
 
 # Salida de video (vacio = primera salida detectada)
 output =
@@ -65,7 +65,7 @@ backlight_scroll_up = ~/.config/vitbar/scripts/brightness.sh up
 backlight_scroll_down = ~/.config/vitbar/scripts/brightness.sh down
 
 # --- Comandos de datos -------------------------------------
-cava_cmd = cava -p ~/.config/vitbar/cava.conf
+cava_cmd = /usr/bin/cava -p ~/.config/vitbar/cava.conf
 cava_bars = 14
 music_cmd = playerctl metadata --format '{{status}}|{{artist}}|{{title}}' 2>/dev/null
 volume_cmd = sh -c 'if amixer -M sget Master >/dev/null 2>&1; then amixer -M sget Master; elif pactl get-sink-volume @DEFAULT_SINK@ >/dev/null 2>&1; then pactl get-sink-volume @DEFAULT_SINK@ | head -n1; pactl get-sink-mute @DEFAULT_SINK@ | head -n1; elif command -v wpctl >/dev/null 2>&1 && wpctl get-volume @DEFAULT_AUDIO_SINK@ >/dev/null 2>&1; then wpctl get-volume @DEFAULT_AUDIO_SINK@; fi'
