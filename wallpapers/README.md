@@ -29,8 +29,13 @@ dependencias externas).
 ```
 
 - `~/Wallpapers/images/`: cada subcarpeta de primer nivel es una categoría.
-  Se aceptan `png`, `jpg`, `jpeg`, `webp` y `svg` (los SVG se convierten a
-  PNG con `rsvg-convert`, `magick` o `convert`).
+  Se aceptan imágenes `png`, `jpg`/`jpeg`, `webp`, `svg`, `gif`, `bmp`,
+  `tif`/`tiff`, `avif`, `jxl` y `heic`, además de vídeos `webm`, `mp4`,
+  `mkv`, `mov`, `m4v` y `avi`. Los SVG y los formatos que `swaybg` no lee
+  (p. ej. `webp`) se convierten a PNG en caché con `rsvg-convert`, `magick`
+  o `convert`; las miniaturas de rofi también se cachean (webp/vídeo).
+  Los vídeos usan `mpvpaper` si está instalado; si falta, se muestra un
+  fotograma fijo con `swaybg`.
 - `~/Wallpapers/live/`: cada subcarpeta define un fondo animado mediante
   `wallpaper.toml` y, opcionalmente, `preview.png`.
 - Semillas del repo: `wallpapers/images/`, `wallpapers/svg/` y
@@ -39,8 +44,9 @@ dependencias externas).
   `~/Wallpapers/images/migradas/` sin borrar los originales.
 - Estado: `~/.local/state/wallpaper/state.json` (modo activo, selección,
   rotación y PID) y `~/.local/state/wallpaper/favorites` (ids marcados).
-- Caché: `~/.cache/wallpapers/` para miniaturas/SVG convertidos y
-  `~/.cache/current_wallpaper` para la última imagen estática.
+- Caché: `~/.cache/wallpapers/` para miniaturas de rofi (`thumbs/`),
+  conversiones y pósteres de vídeo, y `~/.cache/current_wallpaper` para la
+  última imagen estática.
 
 ## Imágenes y favoritos
 
@@ -50,8 +56,11 @@ Los ids de imágenes son rutas relativas a `~/Wallpapers/`, por ejemplo
 
 El menú `ALT+p` permite:
 
-- **Imágenes**: navegar por categorías (subcarpetas) con "Volver", o
-  seleccionar una imagen concreta; el icono es la miniatura real.
+- **Imágenes**: navegar por categorías (subcarpetas) y seleccionar una
+  imagen o vídeo concreto; el icono es la miniatura real (se generan y
+  cachean PNG para formatos como `webp` y vídeos). El selector usa el tema
+  de iconos `Mignon-pastel` si está instalado y aporta iconos SVG propios
+  en `rofi/icons/` para favoritos, rotación, orden, etc.
 - **Favoritos**: lista filtrada de imágenes y fondos animados marcados.
   `Alt+m` marca o desmarca el elemento resaltado sin cerrar el menú.
 - **Rotación automática**: activar/detener y configurar origen

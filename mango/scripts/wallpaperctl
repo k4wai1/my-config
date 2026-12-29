@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import argparse
+import hashlib
 import json
 import os
 import random
@@ -20,11 +21,23 @@ STATE_DIR = Path(os.environ.get("XDG_STATE_HOME", str(HOME / ".local" / "state")
 STATE_FILE = STATE_DIR / "state.json"
 FAVORITES_FILE = STATE_DIR / "favorites"
 CACHE = Path(os.environ.get("XDG_CACHE_HOME", str(HOME / ".cache"))) / "wallpapers"
+THUMBS = CACHE / "thumbs"
 CURRENT_CACHE = HOME / ".cache" / "current_wallpaper"
-IMAGE_EXT = {".png", ".jpg", ".jpeg", ".webp", ".svg"}
+STILL_EXT = {
+    ".png", ".jpg", ".jpeg", ".jfif", ".webp", ".svg",
+    ".gif", ".bmp", ".tif", ".tiff", ".avif", ".jxl", ".heic",
+}
+VIDEO_EXT = {".webm", ".mp4", ".mkv", ".mov", ".m4v", ".avi"}
+IMAGE_EXT = STILL_EXT | VIDEO_EXT
+# Formatos que gdk-pixbuf/rofi leen directamente en este sistema.
+GDK_DIRECT = {
+    ".png", ".jpg", ".jpeg", ".svg", ".gif", ".bmp",
+    ".tif", ".tiff", ".avif", ".ico", ".pnm", ".tga", ".xbm", ".xpm",
+}
 INTERVALS = {"1m": 60, "5m": 300, "10m": 600, "30m": 1800, "1h": 3600}
 VARIANT_ID = re.compile(r"^[a-z0-9_-]+$")
 PANEL_CMD = re.compile(rb"^kitty .*bg-wallpaper")
+MPVPAPER_CMD = re.compile(rb"(^|/)mpvpaper( |$)")
 DAEMON_CMD = re.compile(rb"wallpaperctl .*_rotate_loop")
 
 
@@ -39,6 +52,7 @@ def load_state():
     base = {
         "mode": "static",
         "image": None,
+        "video": None,
         "live": None,
         "rotation": {
             "enabled": False,
@@ -105,28 +119,126 @@ def image_items():
     return items
 
 
+def still_image_items():
+    return [item for item in image_items() if item[2].suffix.lower() in STILL_EXT]
+
+
 def image_ids():
     return {rel for rel, _, _ in image_items()}
 
 
+def cache_key(path):
+    try:
+        rel = path.resolve().relative_to(WALLPAPERS.resolve()).as_posix()
+    except (OSError, ValueError):
+        rel = str(path.resolve())
+    return hashlib.sha1(rel.encode()).hexdigest()[:16]
+
+
+def run_quiet(cmd):
+    try:
+        return subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False).returncode == 0
+    except OSError:
+        return False
+
+
 def resolve_wallpaper(path):
-    if path.suffix.lower() != ".svg":
+    suffix = path.suffix.lower()
+    if suffix in GDK_DIRECT and suffix != ".svg":
         return path
     CACHE.mkdir(parents=True, exist_ok=True)
-    output = CACHE / (path.stem + ".png")
+    output = CACHE / f"{cache_key(path)}.png"
     if output.is_file() and output.stat().st_mtime >= path.stat().st_mtime:
         return output
-    for cmd in (
-        ["rsvg-convert", "-w", "1920", "-o", str(output), str(path)],
-        ["magick", str(path), "-resize", "1920x1080", str(output)],
-        ["convert", str(path), "-resize", "1920x1080", str(output)],
-    ):
-        if shutil.which(cmd[0]):
-            result = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            if result.returncode == 0 and output.is_file():
+    output.unlink(missing_ok=True)
+    commands = []
+    if suffix == ".svg":
+        commands.append(["rsvg-convert", "-w", "1920", "-o", str(output), str(path)])
+        if shutil.which("magick"):
+            commands.append(["magick", str(path), "-resize", "1920x1080", f"png:{output}"])
+        if shutil.which("convert"):
+            commands.append(["convert", str(path), "-resize", "1920x1080", f"png:{output}"])
+    else:
+        if shutil.which("magick"):
+            commands.append(["magick", f"{path}[0]", "-resize", "1920x1080>", f"png:{output}"])
+        if shutil.which("convert"):
+            commands.append(["convert", f"{path}[0]", "-resize", "1920x1080>", f"png:{output}"])
+    for cmd in commands:
+        if not shutil.which(cmd[0]):
+            continue
+        output.unlink(missing_ok=True)
+        if run_quiet(cmd) and output.is_file():
+            return output
+        output.unlink(missing_ok=True)
+    raise RuntimeError(f"no se pudo convertir {suffix} a PNG: {path}")
+
+
+def thumbnail(path):
+    suffix = path.suffix.lower()
+    key = cache_key(path)
+    output = THUMBS / f"{key}.png"
+    if output.is_file() and output.stat().st_mtime >= path.stat().st_mtime:
+        return output
+    THUMBS.mkdir(parents=True, exist_ok=True)
+    output.unlink(missing_ok=True)
+    if suffix in VIDEO_EXT:
+        if not shutil.which("ffmpeg"):
+            raise RuntimeError("ffmpeg no disponible para miniaturas de vídeo")
+        for seek in ("0.5", "0"):
+            cmd = ["ffmpeg", "-v", "error", "-y"]
+            if seek != "0":
+                cmd += ["-ss", seek]
+            cmd += ["-i", str(path), "-frames:v", "1", "-vf", "scale=320:-2", str(output)]
+            if run_quiet(cmd) and output.is_file() and output.stat().st_size > 0:
                 return output
             output.unlink(missing_ok=True)
-    raise RuntimeError(f"no se pudo convertir SVG: {path}")
+        raise RuntimeError(f"no se pudo generar miniatura: {path}")
+    if suffix == ".svg" and shutil.which("rsvg-convert"):
+        cmd = ["rsvg-convert", "-w", "320", "-o", str(output), str(path)]
+        if run_quiet(cmd) and output.is_file():
+            return output
+        output.unlink(missing_ok=True)
+    for tool in ("magick", "convert"):
+        if shutil.which(tool):
+            cmd = [tool, f"{path}[0]", "-thumbnail", "320x180", f"png:{output}"]
+            if run_quiet(cmd) and output.is_file() and output.stat().st_size > 0:
+                return output
+            output.unlink(missing_ok=True)
+    raise RuntimeError(f"no se pudo generar miniatura: {path}")
+
+
+def display_icon(value):
+    if not isinstance(value, str):
+        return value
+    path = Path(value)
+    if not path.is_absolute() or not path.is_file():
+        return value
+    suffix = path.suffix.lower()
+    if suffix in GDK_DIRECT:
+        return str(path)
+    try:
+        return str(thumbnail(path))
+    except (OSError, RuntimeError):
+        return value
+
+
+def video_poster(path):
+    CACHE.mkdir(parents=True, exist_ok=True)
+    output = CACHE / f"{cache_key(path)}-poster.png"
+    if output.is_file() and output.stat().st_mtime >= path.stat().st_mtime:
+        return output
+    output.unlink(missing_ok=True)
+    if not shutil.which("ffmpeg"):
+        raise RuntimeError("ffmpeg no disponible para vídeos")
+    for seek in ("1", "0"):
+        cmd = ["ffmpeg", "-v", "error", "-y"]
+        if seek != "0":
+            cmd += ["-ss", seek]
+        cmd += ["-i", str(path), "-frames:v", "1", "-vf", "scale=1920:-2", str(output)]
+        if run_quiet(cmd) and output.is_file() and output.stat().st_size > 0:
+            return output
+        output.unlink(missing_ok=True)
+    raise RuntimeError(f"no se pudo extraer fotograma: {path}")
 
 
 def parse_manifest(path):
@@ -220,7 +332,7 @@ def proc_cmdlines():
 def stop_live_panel():
     count = 0
     for pid, raw in proc_cmdlines():
-        if PANEL_CMD.search(raw):
+        if PANEL_CMD.search(raw) or MPVPAPER_CMD.search(raw):
             try:
                 os.kill(pid, signal.SIGTERM)
                 count += 1
@@ -267,7 +379,7 @@ def set_static_wallpaper(path):
 
 def apply_static(rel, stop_rotation=True, dry_run=False, mode="static"):
     path = safe_relative(rel)
-    if not path.is_file() or path.suffix.lower() not in IMAGE_EXT:
+    if not path.is_file() or path.suffix.lower() not in STILL_EXT:
         raise ValueError(f"imagen no válida: {rel}")
     if dry_run:
         print(f"estático: {rel}")
@@ -279,9 +391,48 @@ def apply_static(rel, stop_rotation=True, dry_run=False, mode="static"):
     state = load_state()
     state["mode"] = mode
     state["image"] = rel
+    state["video"] = None
     state["live"] = None
     save_state(state)
     print(f"Fondo: {Path(rel).name} -> {resolved}")
+
+
+def apply_video(rel, dry_run=False):
+    path = safe_relative(rel)
+    if not path.is_file() or path.suffix.lower() not in VIDEO_EXT:
+        raise ValueError(f"vídeo no válido: {rel}")
+    if dry_run:
+        print(f"vídeo: {rel}")
+        return
+    stop_rotation_daemon()
+    stop_live_panel()
+    subprocess.run(["pkill", "-x", "swaybg"], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    time.sleep(0.15)
+    if shutil.which("mpvpaper"):
+        cmd = ["mpvpaper", "-o", "no-audio --loop=inf", "*", str(path)]
+        spawn_bg(cmd)
+        engine = "mpvpaper"
+    else:
+        poster = video_poster(path)
+        spawn_bg(["swaybg", "-i", str(poster), "-m", "fill"])
+        CURRENT_CACHE.parent.mkdir(parents=True, exist_ok=True)
+        CURRENT_CACHE.write_text(str(poster))
+        engine = "fotograma fijo (instala mpvpaper para animar)"
+    state = load_state()
+    state["mode"] = "video"
+    state["video"] = rel
+    state["live"] = None
+    save_state(state)
+    notify("Fondo de vídeo", f"{Path(rel).name} · {engine}")
+    print(f"Vídeo: {Path(rel).name} -> {engine}")
+
+
+def apply_media(rel, dry_run=False):
+    path = safe_relative(rel)
+    if path.suffix.lower() in VIDEO_EXT:
+        apply_video(rel, dry_run=dry_run)
+    else:
+        apply_static(rel, dry_run=dry_run)
 
 
 def apply_live(name, variant=None, dry_run=False):
@@ -318,6 +469,7 @@ def apply_live(name, variant=None, dry_run=False):
     state = load_state()
     state["mode"] = "live"
     state["live"] = {"name": name, "variant": variant}
+    state["video"] = None
     save_state(state)
     label = data["name"] + (f" · {entry.get('label', variant)}" if variant else "")
     notify("Fondo animado", label)
@@ -325,7 +477,7 @@ def apply_live(name, variant=None, dry_run=False):
 
 
 def is_panel_running():
-    return any(PANEL_CMD.search(raw) for _, raw in proc_cmdlines())
+    return any(PANEL_CMD.search(raw) or MPVPAPER_CMD.search(raw) for _, raw in proc_cmdlines())
 
 
 def is_rotation_running():
@@ -354,7 +506,7 @@ def restore_static():
         except (OSError, ValueError):
             continue
         full = WALLPAPERS / relative
-        if full.is_file() and full.suffix.lower() in IMAGE_EXT:
+        if full.is_file() and full.suffix.lower() in STILL_EXT:
             return relative.as_posix()
     return None
 
@@ -376,7 +528,7 @@ def toggle_live(target, dry_run=False):
 
 
 def rotation_images(source):
-    all_items = [rel for rel, _, _ in image_items()]
+    all_items = [rel for rel, _, _ in still_image_items()]
     if source == "all":
         return all_items
     if source == "favorites":
@@ -537,7 +689,7 @@ def main():
                 name, variant = live_id_parts(args.target)
                 apply_live(name, variant, dry_run=args.dry_run)
             else:
-                apply_static(args.target, dry_run=args.dry_run)
+                apply_media(args.target, dry_run=args.dry_run)
         elif args.cmd == "toggle":
             toggle_live(args.target, dry_run=args.dry_run)
         elif args.cmd == "favorite":
@@ -567,10 +719,16 @@ def main():
         elif args.cmd == "list":
             rows = []
             if args.kind == "images":
-                rows = [(rel, label, str(resolve_wallpaper(path))) for rel, label, path in image_items()]
+                rows = [(rel, label, str(path)) for rel, label, path in image_items()]
                 if args.source:
-                    prefix = "images/" + args.source.strip("/") + "/"
-                    rows = [row for row in rows if row[0].startswith(prefix)]
+                    source = args.source.strip("/")
+                    prefix = "images/" + source + "/"
+                    label_prefix = source + "/"
+                    rows = [
+                        (ident, label[len(label_prefix):] if label.startswith(label_prefix) else label, icon)
+                        for ident, label, icon in rows
+                        if ident.startswith(prefix)
+                    ]
             elif args.kind == "live":
                 rows = [(ident, label, icon) for ident, label, icon, _ in live_items()]
             elif args.kind == "variants":
@@ -590,10 +748,11 @@ def main():
                 favs = set(load_favorites())
                 for rel, label, path in image_items():
                     if rel in favs:
-                        rows.append((rel, label, str(resolve_wallpaper(path))))
+                        rows.append((rel, label, str(path)))
                 for ident, label, icon, _ in live_items():
                     if ident in favs:
                         rows.append((ident, label, icon))
+            rows = [(ident, label, display_icon(icon)) for ident, label, icon in rows]
             if args.format == "json":
                 print(json.dumps([{"id": ident, "label": label, "icon": icon} for ident, label, icon in rows], ensure_ascii=False, indent=2))
             else:
@@ -623,6 +782,7 @@ def main():
             if rel:
                 apply_static(rel, stop_rotation=False)
             else:
+                subprocess.run(["pkill", "-x", "swaybg"], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 notify("Fondo estático", "No hay imágenes disponibles")
         elif args.cmd == "restore":
             state = load_state()
@@ -633,6 +793,8 @@ def main():
                 if not is_panel_running():
                     item = state["live"]
                     apply_live(item["name"], item.get("variant"))
+            elif state["mode"] == "video" and state.get("video"):
+                apply_video(state["video"])
             else:
                 rel = restore_static()
                 if rel:

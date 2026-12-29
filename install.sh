@@ -124,7 +124,7 @@ seed_wallpapers() {
             done < <(find "$root/images" -mindepth 2 -type f -print0)
             [ "$dup" = 1 ] && continue
             cp -n "$src" "$root/images/migradas/" 2>/dev/null || true
-        done < <(find "$old" -maxdepth 2 -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' -o -iname '*.svg' \) -print0)
+        done < <(find "$old" -maxdepth 2 -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.jfif' -o -iname '*.webp' -o -iname '*.svg' -o -iname '*.gif' -o -iname '*.bmp' -o -iname '*.tif' -o -iname '*.tiff' -o -iname '*.avif' -o -iname '*.jxl' -o -iname '*.heic' -o -iname '*.webm' -o -iname '*.mp4' -o -iname '*.mkv' -o -iname '*.mov' -o -iname '*.m4v' -o -iname '*.avi' \) -print0)
     fi
     echo "==> Fondos preparados en $root"
 }
@@ -139,7 +139,7 @@ install_mignon_icons() {
         git clone --depth 1 https://github.com/igorfmoraes/Mignon-icon-theme.git "$repo"
     fi
     if [ ! -f "$icons_root/Mignon-pastel/index.theme" ]; then
-        ( cd "$repo" && printf 'n\n' | ./install.sh )
+        ( cd "$repo" && printf 'n\n' | ./install.sh ) || true
     fi
     echo "==> Iconos Mignon-pastel en $icons_root"
 }

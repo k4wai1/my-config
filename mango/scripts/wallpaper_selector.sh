@@ -3,8 +3,24 @@ set -u
 
 CTL="$HOME/.config/mango/scripts/wallpaperctl"
 THEME="$HOME/.config/rofi/wallpaper.rasi"
+ICON_DIR="$(dirname "$THEME")/icons"
 ROFI_ARGS=(-dmenu -i -show-icons -kb-custom-1 "Alt+m")
+for icon_theme in Mignon-pastel Mignon-pastel-dark; do
+    if [ -f "$HOME/.local/share/icons/$icon_theme/index.theme" ]; then
+        ROFI_ARGS+=(-icon-theme "$icon_theme")
+        break
+    fi
+done
 [ -f "$THEME" ] && ROFI_ARGS+=(-theme "$THEME")
+
+custom_icon() {
+    local name="$1" fallback="${2:-$1}"
+    if [ -f "$ICON_DIR/$name.svg" ]; then
+        printf '%s' "$ICON_DIR/$name.svg"
+    else
+        printf '%s' "$fallback"
+    fi
+}
 
 declare -A IDS=()
 declare -A FAVS=()
@@ -109,7 +125,7 @@ show_variants() {
     while IFS=$'\t' read -r display id icon; do
         IDS["$display"]="$id"
     done < "$tsv"
-    run_pick "$input" "✨ $name"
+    run_pick "$input" "$name"
     rc=$?
     rm -f "$tsv" "$input"
     if [ "$rc" = 0 ] && [ -n "$PICKED_ID" ]; then
@@ -126,7 +142,7 @@ show_categories() {
     while true; do
         IDS=()
         input="$(mktemp)"
-        printf '%s\0icon\x1f%s\n' "Todas las imágenes" "folder-images" >> "$input"
+        printf '%s\0icon\x1f%s\n' "Todas las imágenes" "folder-pictures" >> "$input"
         IDS["Todas las imágenes"]="__all__"
         if [ -d "$dir" ]; then
             while IFS= read -r cat; do
@@ -134,21 +150,21 @@ show_categories() {
                 local label
                 label="$(basename "$cat")"
                 local count
-                count="$(find "$cat" -maxdepth 1 -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' -o -iname '*.svg' \) | wc -l)"
-                local display="📁 $label ($count)"
+                count="$(find "$cat" -maxdepth 1 -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.jfif' -o -iname '*.webp' -o -iname '*.svg' -o -iname '*.gif' -o -iname '*.bmp' -o -iname '*.tif' -o -iname '*.tiff' -o -iname '*.avif' -o -iname '*.jxl' -o -iname '*.heic' -o -iname '*.webm' -o -iname '*.mp4' -o -iname '*.mkv' -o -iname '*.mov' -o -iname '*.m4v' -o -iname '*.avi' \) | wc -l)"
+                local display="$label ($count)"
                 IDS["$display"]="$label"
                 printf '%s\0icon\x1f%s\n' "$display" "folder" >> "$input"
             done < <(find "$dir" -mindepth 1 -maxdepth 1 -type d | sort)
         fi
-        run_pick "$input" "🖼 Categorías"
+        run_pick "$input" "Categorías"
         rc=$?
         rm -f "$input"
         case "$rc" in
             0)
                 case "$PICKED_ID" in
-                    __all__) show_items images "🖼 Imágenes" ;;
+                    __all__) show_items images "Imágenes" ;;
                     "") return 1 ;;
-                    *) show_items images "🖼 $PICKED_ID" --source "$PICKED_ID" ;;
+                    *) show_items images "$PICKED_ID" --source "$PICKED_ID" ;;
                 esac
                 return 0
                 ;;
@@ -172,22 +188,27 @@ rotation_menu() {
         input="$(mktemp)"
         local active
         active="$(printf '%s\n' "$status" | sed -n 's/^rotación: //p')"
-        local action_label="▶ Activar rotación"
-        [ "$active" = "activa" ] && action_label="⏸ Detener rotación"
+        local action_label="Activar rotación"
+        local action_icon
+        action_icon="$(custom_icon play media-playback-start-symbolic)"
+        [ "$active" = "activa" ] && action_label="Detener rotación" && action_icon="$(custom_icon pause media-playback-pause-symbolic)"
+        local order_icon
+        order_icon="$(custom_icon shuffle media-playlist-shuffle-symbolic)"
+        [ "$order" = "sequential" ] && order_icon="$(custom_icon sort go-down-symbolic)"
         local entries=(
-            "$action_label|toggle|view-refresh"
-            "⏭ Siguiente imagen|next|go-next"
-            "📁 Origen: $source|source|folder"
-            "⏱ Intervalo: $interval|interval|appointment"
-            "🔀 Orden: $order|order|shuffle"
-            "← Volver|back|go-previous"
+            "$action_label|toggle|$action_icon"
+            "Siguiente imagen|next|$(custom_icon next go-next-symbolic)"
+            "Origen: $source|source|folder"
+            "Intervalo: $interval|interval|preferences-system-time"
+            "Orden: $order|order|$order_icon"
+            "Volver|back|$(custom_icon back go-previous-symbolic)"
         )
         for entry in "${entries[@]}"; do
             IFS='|' read -r label id icon <<< "$entry"
             IDS["$label"]="$id"
             printf '%s\0icon\x1f%s\n' "$label" "$icon" >> "$input"
         done
-        run_pick "$input" "🔄 Rotación automática" "$status"
+        run_pick "$input" "Rotación automática" "$status"
         rc=$?
         rm -f "$input"
         case "$rc" in
@@ -203,14 +224,15 @@ rotation_menu() {
                         ;;
                     next) "$CTL" rotate next ;;
                     source)
-                        new_val="$(pick_option "📁 Origen" "Todo|all|folder-images" "Favoritos|favorites|starred" "$status")" && [ -n "$new_val" ] && source="$new_val"
+                        new_val="$(pick_option "Origen" "$status" "Todo|all|folder-pictures" "Favoritos|favorites|$(custom_icon star starred-symbolic)" "Volver|back|$(custom_icon back go-previous-symbolic)")" && [ -n "$new_val" ] && [ "$new_val" != "back" ] && source="$new_val"
                         ;;
                     interval)
-                        new_val="$(pick_option "⏱ Intervalo" "1m|1m|appointment" "5m|5m|appointment" "10m|10m|appointment" "30m|30m|appointment" "1h|1h|appointment" "$status")" && [ -n "$new_val" ] && interval="$new_val"
+                        new_val="$(pick_option "Intervalo" "$status" "1m|1m|preferences-system-time" "5m|5m|preferences-system-time" "10m|10m|preferences-system-time" "30m|30m|preferences-system-time" "1h|1h|preferences-system-time")" && [ -n "$new_val" ] && interval="$new_val"
                         ;;
                     order)
-                        new_val="$(pick_option "🔀 Orden" "Aleatorio|shuffle|shuffle" "Secuencial|sequential|go-down" "$status")" && [ -n "$new_val" ] && order="$new_val"
+                        new_val="$(pick_option "Orden" "$status" "Aleatorio|shuffle|$(custom_icon shuffle media-playlist-shuffle-symbolic)" "Secuencial|sequential|$(custom_icon sort go-down-symbolic)")" && [ -n "$new_val" ] && order="$new_val"
                         ;;
+
                 esac
                 ;;
             *) return 0 ;;
@@ -245,27 +267,27 @@ main_menu() {
         IDS=()
         input="$(mktemp)"
         local entries=(
-            "🖼 Imágenes|images|folder-images"
-            "⭐ Favoritos|favorites|starred"
-            "🔄 Rotación automática|rotation|view-refresh"
-            "✨ Fondos animados|live|utilities-terminal"
-            "⏹ Fondo estático|static|process-stop"
+            "Imágenes|images|folder-images"
+            "Favoritos|favorites|$(custom_icon star starred-symbolic)"
+            "Rotación automática|rotation|$(custom_icon refresh view-refresh-symbolic)"
+            "Fondos animados|live|utilities-terminal"
+            "Fondo estático|static|$(custom_icon stop process-stop-symbolic)"
         )
         for entry in "${entries[@]}"; do
             IFS='|' read -r label id icon <<< "$entry"
             IDS["$label"]="$id"
             printf '%s\0icon\x1f%s\n' "$label" "$icon" >> "$input"
         done
-        run_pick "$input" "󰸉 Wallpaper" "$("$CTL" rotate status)"
+        run_pick "$input" "Wallpaper" "$("$CTL" rotate status)"
         rc=$?
         rm -f "$input"
         case "$rc" in
             0)
                 case "$PICKED_ID" in
                     images) show_categories ;;
-                    favorites) show_items favorites "⭐ Favoritos" ;;
+                    favorites) show_items favorites "Favoritos" ;;
                     rotation) rotation_menu ;;
-                    live) show_items live "✨ Fondos animados" ;;
+                    live) show_items live "Fondos animados" ;;
                     static) "$CTL" stop ;;
                 esac
                 return 0

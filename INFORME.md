@@ -445,7 +445,8 @@ estética Catppuccin Mocha original, no el rediseño glassmorphism.
 ### 9.1 Estructura
 
 - `~/Wallpapers/images/`: imágenes por categorías (`catppuccin/`, `migradas/`); admite
-  `png`, `jpg`, `jpeg`, `webp`, `svg`.
+  `png`, `jpg`, `jpeg`, `webp`, `svg`, `gif`, `bmp`, `tif`/`tiff`, `avif`, `jxl`,
+  `heic` y vídeos `webm`, `mp4`, `mkv`, `mov`, `m4v`, `avi`.
 - `~/Wallpapers/live/`: fondos animados con `wallpaper.toml` y `preview.png`
   (`matrix`, `tempest`, `weathr`).
 - Semillas en repo: `wallpapers/images/`, `wallpapers/live/`, `wallpapers/svg/`.
@@ -468,7 +469,11 @@ Subcomandos:
 Comportamiento:
 
 - Fondos estáticos con `swaybg -i <archivo> -m fill`.
-- SVG convertidos con `rsvg-convert`, `magick` o `convert`.
+- SVG y formatos no nativos de `swaybg` (p. ej. `webp`) convertidos a PNG en caché
+  con `rsvg-convert`, `magick` o `convert`; miniaturas de rofi cacheadas en
+  `~/.cache/wallpapers/thumbs/`.
+- Vídeos con `mpvpaper` si está en `PATH`; si falta, `ffmpeg` extrae un fotograma
+  y se aplica con `swaybg`.
 - Fondos animados se ejecutan con `kitty +kitten panel --edge=background
   --class=bg-wallpaper` y `env -u ...` para limpiar variables (p. ej. `NO_COLOR`).
 - Rotación mediante proceso demonio `wallpaperctl _rotate_loop`, PID y estado guardados.
@@ -478,7 +483,9 @@ Comportamiento:
 
 ### 9.3 Selector (`wallpaper_selector.sh`, `ALT+p`)
 
-Menú con rofi (`rofi/wallpaper.rasi`) y navegación por categorías:
+Menú con rofi (`rofi/wallpaper.rasi`) con tema de iconos `Mignon-pastel`
+(iconos propios en `rofi/icons/` para acciones que no cubre el tema) y
+navegación por categorías:
 
 - Imágenes por categoría.
 - Favoritos.

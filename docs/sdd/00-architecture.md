@@ -98,8 +98,8 @@ apoya en el fondo translúcido `#0D0E14D9` definido en `vitbar/config`.
    solo existen si el usuario los activa; el estado se guarda en
    `~/.local/state/wallpaper/state.json`.
 5. **Caché y TTL**: contribuciones GitHub en `~/.cache/vitbar/github.txt` con
-   `VITBAR_GITHUB_TTL=1800`; actualizaciones cada 3600 s; SVG convertidos en
-   `~/.cache/wallpapers/`.
+   `VITBAR_GITHUB_TTL=1800`; actualizaciones cada 3600 s; SVG y formatos no
+   nativos de `swaybg` convertidos y miniaturas de rofi en `~/.cache/wallpapers/`.
 6. **Un solo archivo por tema**: `themes/<nombre>.sh` define la paleta; el
    symlink `themes/active` decide la paleta vigente.
 

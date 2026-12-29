@@ -27,7 +27,7 @@ window {
 
 mainbox {
     padding: 10px;
-    spacing: 10px;
+    spacing: 8px;
 }
 
 inputbar {
@@ -49,25 +49,25 @@ entry {
 }
 
 listview {
-    lines: 2;
+    lines: 3;
     columns: 2;
     fixed-height: true;
-    spacing: 8px;
+    spacing: 6px;
     scrollbar: false;
-    padding: 8px 0;
+    padding: 6px 0;
 }
 
 element {
     orientation: vertical;
-    padding: 12px;
-    border-radius: 12px;
-    spacing: 8px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    spacing: 4px;
     text-color: #cdd6f4;
     background-color: transparent;
 }
 
 element-icon {
-    size: 96px;
+    size: 76px;
     horizontal-align: 0.5;
     vertical-align: 0.5;
 }

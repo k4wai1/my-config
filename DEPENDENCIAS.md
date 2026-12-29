@@ -66,7 +66,7 @@ sudo usermod -aG video "$USER"
 | `playerctl` | Lectura de estado/metadatos MPRIS para el módulo de música |
 | `mpv` | Reproductor usado por `gophertube` |
 | `mpv-mpris` | Plugin que expone `mpv` por MPRIS |
-| `ffmpeg` | Fallback de grabación (`screen_record.sh`, con `grim`) y pruebas de audio (`sine`) |
+| `ffmpeg` | Fallback de grabación (`screen_record.sh`), pruebas de audio (`sine`) y miniaturas/pósteres de vídeos en `wallpaperctl` |
 | `gophertube` (`/usr/local/bin/gophertube`) | Front-end de YouTube sobre `mpv` + `fzf` + `chafa` |
 
 `mpv` necesita el plugin MPRIS enlazado en su configuración de usuario
@@ -124,7 +124,7 @@ caché de GitHub queda en `~/.cache/vitbar/github.txt` (TTL por defecto
 | --- | --- |
 | `grim`, `slurp` | Capturas y selección de región; `grim` también hace de fallback de grabación |
 | `wf-recorder` | Grabación nativa de pantalla por `wlr-screencopy` (preferida por `screen_record.sh`) |
-| `ImageMagick` (`magick`) | Recortar/escalar capturas de prueba |
+| `ImageMagick` (`magick`) | Recortar/escalar capturas de prueba, convertir fondos (`webp`/SVG) y miniaturas de rofi en `wallpaperctl` |
 | `chafa` | Previsualización de miniaturas en `gophertube`/terminal |
 | `fzf` | Búsqueda interactiva en `gophertube` |
 | `xbps` (`xbps-install -un`) | Módulo de actualizaciones y `xbps-install -Su` |
@@ -155,7 +155,7 @@ sudo xbps-install -Sy zsh zsh-autosuggestions zsh-syntax-highlighting
 | Paquete / recurso | Uso |
 | --- | --- |
 | `adwaita-icon-theme` (`Adwaita-dark`) | Tema GTK oscuro y fallback de iconos |
-| `Mignon-pastel` (`~/.local/share/icons/Mignon-pastel`, desde `igorfmoraes/Mignon-icon-theme`) | Iconos pastel aplicados en `gtk/gtk-3.0/settings.ini`, `gtk/gtk-4.0/settings.ini`, `qt/qt5ct/qt5ct.conf`, `qt/qt6ct/qt6ct.conf` y `fuzzel/fuzzel.ini`; `install.sh` clona e instala el tema automáticamente |
+| `Mignon-pastel` (`~/.local/share/icons/Mignon-pastel`, desde `igorfmoraes/Mignon-icon-theme`) | Iconos pastel aplicados en `gtk/gtk-3.0/settings.ini`, `gtk/gtk-4.0/settings.ini`, `qt/qt5ct/qt5ct.conf`, `qt/qt6ct/qt6ct.conf`, `fuzzel/fuzzel.ini` y el selector de fondos (`rofi -icon-theme Mignon-pastel`); `install.sh` clona e instala el tema automáticamente |
 | `Layan-cursors` (`~/.icons/Layan-cursors`) | Cursor Wayland/XWayland y GTK; `XCURSOR_THEME=Layan-cursors`, `XCURSOR_SIZE=24` exportados en `autostart.sh` |
 | `JetBrainsMono Nerd Font` | Fuente de GTK, Qt y `vitbar` |
 | `qt5ct`, `qt6ct` | Opcionales: herramientas de tema Qt; `QT_QPA_PLATFORMTHEME=qt5ct` se exporta en `autostart.sh` y se leen `qt/qt5ct/qt5ct.conf` / `qt/qt6ct/qt6ct.conf` |
@@ -169,6 +169,7 @@ sudo xbps-install -Sy zsh zsh-autosuggestions zsh-syntax-highlighting
 | Paquete / binario | Estado | Uso |
 | --- | --- | --- |
 | `kitty` | Opcional (fondos animados) | `kitty +kitten panel` para fondos `live:*` en `wallpaperctl` y terminal alternativa (`SUPER+ALT+Return`) |
+| `mpvpaper` | Opcional (fondos de vídeo) | Reproduce `webm`/`mp4`/`mkv` de `~/Wallpapers/images` como fondo animado; si falta, `wallpaperctl` usa un fotograma fijo con `swaybg` (extrae el fotograma con `ffmpeg`) |
 | `librsvg` (`rsvg-convert`) | Opcional (fondos SVG) | Convierte SVG a PNG en `mango/scripts/wallpaperctl` (fallback `magick`/`convert`) |
 | `libnotify` (`notify-send`) | Opcional | Notificaciones de `screenshot.sh`, `theme_apply.sh` y `wallpaperctl`; tolera ausencia |
 | `zip` | Opcional | Empaquetado de `make_share_zip.sh` (`dotfiles_texto.zip`) |
