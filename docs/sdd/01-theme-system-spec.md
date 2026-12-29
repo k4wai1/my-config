@@ -53,7 +53,25 @@ Reglas validadas por `theme_apply.sh` (`is_hex6`, `is_hex2`):
 
 > `dark-pastel-neon` y `catppuccin-mocha` comparten acentos; `tokyo-night`
 > cambia fondos y los 5 acentos para validar que ningún destino tiene colores
-> fijos. `theme_menu.sh` (`ALT+t`) lista los tres temas automáticamente.
+> fijos. `theme_menu.sh` (`ALT+t`) lista automáticamente los ocho temas de
+> `themes/*.sh`.
+
+### Temas derivados de esquemas de terminal (5 adicionales)
+
+Todos los hexadecimales se extrajeron de los archivos raw de origen, sin
+interpolarlos a ojo; el mapeo base es `BG`=background, `BG_ALT`=color0/black,
+`SURFACE`=color8/bright black, `FG`=foreground, `FG_SUB`=color7/white o su
+variante faint, `FG_BRIGHT`=color15/bright white, y acentos semánticos
+`ACCENT_PRIMARY`=magenta, `ACCENT_SECONDARY`=cyan, `ACCENT_OK`=green,
+`ACCENT_FOCUS`=yellow, `ACCENT_CRIT`=red.
+
+| Tema | Origen raw | Excepción de mapeo |
+| --- | --- | --- |
+| `dark-pastels.sh` | Konsole `DarkPastels.colorscheme` | `FG_SUB` = `Color7Faint`; acentos desde `*Intense` |
+| `dark-pride.sh` | kitty-themes `dark_pride.conf` | `SURFACE` = `selection_background` (`color8` es magenta saturado); sin verde en la paleta, `ACCENT_OK` = `color15` |
+| `challenger-deep.sh` | `challenger-deep-theme/alacritty` `challenger-deep.yml` | Acentos desde la paleta `bright` |
+| `github-dark-hc.sh` | `projekt0n/github-theme-contrib` `github_dark_high_contrast.yml` | `BG_ALT` = `background` (`color0` es más claro que el texto); `SURFACE` = `color0`; `ALPHA_HEX`/`ALPHA_DEC` = `e6`/`0.90` para exteriores |
+| `hardhacker.sh` | `hardhackerlabs/theme-alacritty` `hardhacker.yml` | `BG_ALT` = `background` (= `color0`); `FG_SUB` = `FG` (paleta monocroma) |
 
 ## 2. Qué aplica hoy `theme_apply.sh`
 
@@ -94,7 +112,7 @@ Todas las brechas detectadas en el diseño inicial están cerradas:
    hash ni mtime al cambiar de tema.
 2. **`cava/config`**, **`btop/themes/active.theme`**, **`startpage/index.html`**
    y **`starship/starship.toml`** consumen `themes/active`.
-3. **Menú de temas**: `theme_menu.sh` (`ALT+t`) lista automáticamente los tres
+3. **Menú de temas**: `theme_menu.sh` (`ALT+t`) lista automáticamente los ocho
    temas de `themes/*.sh`.
 4. **`waybar/style.css`** y los archivos GTK/Qt (`gtk/`, `qt/`) siguen con su
    estética propia al ser fallback; no forman parte del pipeline de temas.
@@ -112,9 +130,10 @@ tocar código C ni recompilar:
       mtime al cambiar de tema.
 - [x] `cava/config`, `btop` (tema activo generado/derivado),
       `startpage/index.html` y `starship/starship.toml` reflejan `themes/active`.
-- [x] `dark-pastel-neon`, `catppuccin-mocha` y `tokyo-night` pasan el gate de
-      `docs/sdd/03-verification-gates.md` ida y vuelta, dejando `active` en
-      `dark-pastel-neon.sh`.
+- [x] Los ocho temas (`dark-pastel-neon`, `catppuccin-mocha`, `tokyo-night`,
+      `dark-pastels`, `dark-pride`, `challenger-deep`, `github-dark-hc` y
+      `hardhacker`) pasan el gate de `docs/sdd/03-verification-gates.md` ida y
+      vuelta, dejando `active` en `dark-pastel-neon.sh`.
 - [x] Los cambios locales de `btop/btop.conf` (`terminal_sync=false`,
       `shown_boxes`, `nvml_measure_pcie_speeds=false`) sobreviven a cada tema.
 - [x] Cero dependencias nuevas en el pipeline: solo `sh`, `sed`, `awk`, `cmp`

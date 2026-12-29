@@ -129,6 +129,23 @@ seed_wallpapers() {
     echo "==> Fondos preparados en $root"
 }
 
+install_mignon_icons() {
+    local icons_root="$HOME/.local/share/icons"
+    local repo="$icons_root/Mignon-icon-theme"
+    mkdir -p "$icons_root"
+    if [ -d "$repo/.git" ]; then
+        git -C "$repo" pull --ff-only >/dev/null 2>&1 || true
+    else
+        git clone --depth 1 https://github.com/igorfmoraes/Mignon-icon-theme.git "$repo"
+    fi
+    if [ ! -f "$icons_root/Mignon-pastel/index.theme" ]; then
+        ( cd "$repo" && printf 'n\n' | ./install.sh )
+    fi
+    echo "==> Iconos Mignon-pastel en $icons_root"
+}
+
+install_mignon_icons
+
 seed_wallpapers
 
 echo "==> Ajustando permisos"

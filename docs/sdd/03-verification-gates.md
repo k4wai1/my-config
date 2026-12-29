@@ -59,14 +59,14 @@ pgrep -af 'vitbar|cava' | grep -v 'pgrep' || true
 # No debe quedar ningún "sh -c cava" ni cava huérfano del binario anterior.
 ```
 
-## Gate 3 - `theme_apply.sh` en los tres temas
+## Gate 3 - `theme_apply.sh` en los ocho temas
 
 Valida ida y vuelta: `dark-pastel-neon` -> `catppuccin-mocha` ->
-`tokyo-night` -> `dark-pastel-neon`, comprobando los 12 destinos tras cada
-cambio (incluidos `starship/starship.toml` y los acentos distintos de
-`tokyo-night`) y verificando que **ni `vitbar/vitbar.c` ni
-`~/.local/bin/vitbar` cambian** (recarga por `SIGHUP` desde `vitbar/config`,
-sin recompilar).
+`tokyo-night` -> `dark-pastels` -> `dark-pride` -> `challenger-deep` ->
+`github-dark-hc` -> `hardhacker` -> `dark-pastel-neon`, comprobando los 12
+destinos tras cada cambio (incluidos `starship/starship.toml` y los acentos
+distintos) y verificando que **ni `vitbar/vitbar.c` ni `~/.local/bin/vitbar`
+cambian** (recarga por `SIGHUP` desde `vitbar/config`, sin recompilar).
 
 ```sh
 cd ~/my-config
@@ -75,7 +75,7 @@ VITBAR_C_MTIME="$(stat -c %Y vitbar/vitbar.c)"
 VITBAR_BIN_HASH="$(sha256sum "$HOME/.local/bin/vitbar" | cut -d' ' -f1)"
 VITBAR_BIN_MTIME="$(stat -c %Y "$HOME/.local/bin/vitbar")"
 
-for t in dark-pastel-neon catppuccin-mocha tokyo-night; do
+for t in dark-pastel-neon catppuccin-mocha tokyo-night dark-pastels dark-pride challenger-deep github-dark-hc hardhacker; do
     ./mango/scripts/theme_apply.sh "$t" || exit 1
     . "./themes/$t.sh" || exit 1
 

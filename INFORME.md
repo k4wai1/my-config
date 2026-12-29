@@ -168,9 +168,14 @@ Convención de backups: lo que exista como archivo/directorio real (no symlink) 
 
 ## 4.1 Sistema de temas (`themes/` + `theme_apply.sh`)
 
-Tema activo: `themes/active -> dark-pastel-neon.sh`. Temas disponibles:
+Tema activo: `themes/active -> dark-pastel-neon.sh`. Ocho temas disponibles:
 `dark-pastel-neon`, `catppuccin-mocha` y `tokyo-night` (acentos blue/cyan/green/purple/red
-distintos para validar que ningún destino queda con colores fijos). Cada tema es
+distintos para validar que ningún destino queda con colores fijos), más cinco
+derivados de esquemas de terminal (`dark-pastels` de Konsole, `dark-pride` de
+kitty-themes, `challenger-deep` y `hardhacker` de Alacritty, y `github-dark-hc`
+de github-theme-contrib para alto contraste). Los hexadecimales se extrajeron
+de los archivos raw de origen; el mapeo y las excepciones están documentados en
+`docs/sdd/01-theme-system-spec.md`. Cada tema es
 un `.sh` POSIX con variables `RRGGBB` sin `#`:
 
 - `THEME_NAME`, `THEME_VARIANT`
@@ -184,8 +189,15 @@ Aplicar un tema:
 ~/.config/mango/scripts/theme_apply.sh              # reaplica el activo
 ~/.config/mango/scripts/theme_apply.sh catppuccin-mocha
 ~/.config/mango/scripts/theme_apply.sh tokyo-night
+~/.config/mango/scripts/theme_apply.sh dark-pastels
+~/.config/mango/scripts/theme_apply.sh dark-pride
+~/.config/mango/scripts/theme_apply.sh challenger-deep
+~/.config/mango/scripts/theme_apply.sh github-dark-hc
+~/.config/mango/scripts/theme_apply.sh hardhacker
 ~/.config/mango/scripts/theme_apply.sh dark-pastel-neon
 ```
+
+`ALT+t` (`theme_menu.sh`) lista los ocho temas automáticamente.
 
 `theme_apply.sh` valida los hex, actualiza `themes/active`, aplica la paleta a
 `fuzzel/fuzzel.ini`, `mako/config`, `foot/foot.ini`,
@@ -390,7 +402,7 @@ Los niveles se asignan por conteo: 0→0, 1–2→1, 3–5→2, 6–9→3, ≥10
 - `layer_rule` en Mango: animación `zoom` igual que rofi.
 - Tema: fondo `0d0e14d9`, texto `cdd6f4`, prompt lavender `cba6f7`, selección peach pink
   `f5c2e7d9`, borde `f5c2e7`, radio 14, radio de selección 8.
-- Opciones: fuente JetBrainsMono Nerd Font 11, `width=38`, `lines=8`, iconos Adwaita,
+- Opciones: fuente JetBrainsMono Nerd Font 11, `width=38`, `lines=8`, iconos Mignon-pastel,
   terminal `foot`, `match-mode=fzf`, `namespace=fuzzel`, `anchor=center`,
   `match-counter=yes`, `exit-on-keyboard-focus-loss=yes`.
 - Estado: **instalado** (`fuzzel 1.15.1`) y elegido como lanzador principal
@@ -570,19 +582,31 @@ para el resto de la interfaz. Se abre con `ALT+b` en Brave (`brave-origin`) apun
 ### 14.1 Coherencia GTK / Qt / iconos / cursores y `starship`
 
 - `gtk/gtk-3.0/settings.ini` y `gtk/gtk-4.0/settings.ini`: tema oscuro
-  (`Adwaita-dark`, `gtk-application-prefer-dark-theme=1`), iconos `Adwaita`,
-  cursor `Layan-cursors` tamaño 24 y fuente `JetBrainsMono Nerd Font 10`.
+  (`Adwaita-dark`, `gtk-application-prefer-dark-theme=1`), iconos
+  `Mignon-pastel`, cursor `Layan-cursors` tamaño 24 y fuente
+  `JetBrainsMono Nerd Font 10`.
 - `qt/qt5ct/qt5ct.conf` y `qt/qt6ct/qt6ct.conf`: `style=Fusion`, paleta oscura
-  derivada de `dark-pastel-neon`, iconos `Adwaita` y la misma fuente.
+  derivada de `dark-pastel-neon`, iconos `Mignon-pastel` y la misma fuente.
+- `Mignon-pastel` (`~/.local/share/icons/Mignon-pastel`, `Name=Mignon pastel` en
+  `index.theme`) proviene de `igorfmoraes/Mignon-icon-theme` y también se aplica
+  en `fuzzel/fuzzel.ini` (`icon-theme=Mignon-pastel`). `install.sh` clona el repo
+  en `~/.local/share/icons/Mignon-icon-theme` y ejecuta su `install.sh` de forma
+  no interactiva si falta el tema, para que la configuración sea reproducible.
 - `mango/scripts/autostart.sh` exporta `XCURSOR_THEME=Layan-cursors`,
   `XCURSOR_SIZE=24` y `QT_QPA_PLATFORMTHEME=qt5ct` para apps lanzadas desde el
   autostart; `mango/config.base.conf` mantiene `cursor_theme=Layan-cursors` y
   `cursor_size=24`.
-- `starship/starship.toml`: prompt minimalista (`$directory$git_branch$character`,
-  `scan_timeout=10`, `command_timeout=50`, sin `git_status` ni `cmd_duration`)
-  con `palette = "active"` y `[palettes.active]` actualizado por `theme_apply.sh`.
-  Activación manual en Bash: `eval "$(starship init bash)"`; en Zsh ya la hace
-  `zsh/zshrc` al final (`eval "$(starship init zsh)"`).
+- `starship/starship.toml`: prompt de dos líneas (`┌─` arriba, `└─ ❯` abajo con
+  `❯` verde en éxito y rojo en error), `fish_style_pwd_dir_length=1` y
+  `read_only=" "` en `[directory]`, `right_format="$time"` (reloj `HH:MM:SS`),
+  `hostname` solo en SSH, `git_branch` + `git_status` (staged/modified/untracked/
+  stashed/ahead/behind), runtimes `python`/`nodejs`/`golang`/`rust`, `jobs` y
+  `cmd_duration` (`min_time=2000`); `aws`, `kubernetes` y `terraform`
+  desactivados. Todo referencia `[palettes.active]`, actualizado por
+  `theme_apply.sh`, y se mantiene `palette="active"` (`scan_timeout=10`,
+  `command_timeout=50`). Activación manual en Bash:
+  `eval "$(starship init bash)"`; en Zsh ya la hace `zsh/zshrc` al final
+  (`eval "$(starship init zsh)"`).
 - `install.sh` enlaza `gtk/gtk-3.0`, `gtk/gtk-4.0`, `qt/qt5ct`, `qt/qt6ct`,
   `starship/starship.toml`, `bash/bashrc`, `bash/bash_profile`, `zsh/zshrc` y
   `zsh/zprofile` en sus rutas de usuario con respaldo en
@@ -593,7 +617,9 @@ para el resto de la interfaz. Se abre con `ALT+b` en Brave (`brave-origin`) apun
 - `zsh/zshrc` → `~/.zshrc`: sin Oh My Zsh ni frameworks; historial persistente
   (`~/.zsh_history`, `HISTSIZE=5000`, `SAVEHIST=5000`, `share_history`,
   `hist_ignore_dups`, `hist_ignore_space`), `autoload -Uz compinit && compinit`
-  con `zstyle ':completion:*' menu select`,
+  con `zstyle ':completion:*' menu select`, `zmodload zsh/complist` y
+  `zstyle ':completion:*:default' list-colors ${(s.:.)LS_COLORS}` con
+  `LS_COLORS` básico coherente con `ls --color=auto`,
   `PATH="$HOME/.local/bin:$HOME/.opencode/bin:$PATH"`, aliases `ls`/`la`/`grep`,
   carga condicional de `zsh-autosuggestions` (0.7.1) y
   `zsh-syntax-highlighting` (0.8.0) desde `/usr/share/zsh/plugins/`, y
@@ -753,7 +779,8 @@ fuzzel --version
 7. **`dotfiles_texto.zip`**: es un artefacto generado por `make_share_zip.sh`; conviene
    regenerarlo si se comparte el repo tras los últimos cambios.
 8. **SDD**: `docs/sdd/00..04` y los gates reflejan el estado final (`P0`..`P2-2`)
-   más el bloque de portapapeles, GTK/Qt, `starship` y tercer tema.
+   más el bloque de portapapeles, GTK/Qt, `starship`, `Mignon-pastel` y los
+   ocho temas.
    `grep -c '^bind=' mango/config.base.conf` = **69**.
 9. **Dependencias instaladas**: `starship` 1.28.0, `cliphist`, `qt5ct`/`qt6ct`,
    `zsh` 5.9.3, `zsh-autosuggestions` y `zsh-syntax-highlighting` están

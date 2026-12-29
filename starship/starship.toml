@@ -1,5 +1,8 @@
-# Prompt minimalista y rapido; paleta sincronizada por theme_apply.sh
-format = "$directory$git_branch$character"
+# Prompt de 2 lineas con Starship; paleta sincronizada por theme_apply.sh
+format = """
+[┌─](fg:subtext)$hostname$directory$git_branch$git_status$python$nodejs$golang$rust$jobs$cmd_duration\
+[└─ ](fg:subtext)$character"""
+right_format = "$time"
 add_newline = false
 scan_timeout = 10
 command_timeout = 50
@@ -18,21 +21,65 @@ ok = "#a6e3a1"
 focus = "#f5c2e7"
 crit = "#f38ba8"
 
+[hostname]
+ssh_only = true
+format = "[$hostname](bold fg:secondary) "
+style = "bold fg:secondary"
+
 [directory]
 style = "bold fg:primary"
 truncation_length = 3
 truncate_to_repo = false
+fish_style_pwd_dir_length = 1
+read_only = " "
+read_only_style = "fg:crit"
 
 [git_branch]
+symbol = " "
+format = "on [$symbol$branch(:$remote_branch)](fg:focus) "
 style = "fg:focus"
 
 [git_status]
-disabled = true
+format = "([$staged](fg:ok)[$modified](fg:crit)[$untracked](fg:focus)[$stashed](fg:secondary)[$ahead_behind](fg:subtext))"
+style = "fg:crit"
+
+[python]
+style = "bold fg:focus"
+
+[nodejs]
+style = "bold fg:ok"
+
+[golang]
+style = "bold fg:secondary"
+
+[rust]
+style = "bold fg:crit"
+
+[jobs]
+symbol = "✦"
+format = "[$symbol$number](fg:focus) "
+style = "fg:focus"
 
 [cmd_duration]
-disabled = true
+min_time = 2000
+format = "took [$duration](fg:focus) "
+style = "fg:focus"
 
 [character]
 success_symbol = "[❯](bold fg:ok)"
 error_symbol = "[❯](bold fg:crit)"
 vimcmd_symbol = "[❮](bold fg:secondary)"
+
+[time]
+disabled = false
+format = "[$time](fg:subtext)"
+style = "fg:subtext"
+
+[aws]
+disabled = true
+
+[kubernetes]
+disabled = true
+
+[terraform]
+disabled = true

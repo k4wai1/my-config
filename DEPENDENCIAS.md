@@ -111,7 +111,7 @@ caché de GitHub queda en `~/.cache/vitbar/github.txt` (TTL por defecto
 | `swaybg` | Fondos de pantalla (vía scripts de Mango) |
 | `wl-clipboard` (`wl-copy`, `wl-paste`) | Portapapeles Wayland y watchers de historial |
 | `cliphist` | Historial del portapapeles (`ALT+v` → `clipboard_menu.sh`, watchers en `autostart.sh`) |
-| `starship` | Prompt minimalista con `[palettes.active]` sincronizada por `theme_apply.sh` |
+| `starship` | Prompt de 2 líneas (`┌─`/`└─ ❯`) con `[palettes.active]` sincronizada por `theme_apply.sh`, reloj en `right_format` y módulos git/runtimes nativos |
 | `zsh` | Shell interactivo ligero (`zsh/zshrc`, sin Oh My Zsh) |
 | `zsh-autosuggestions` | Sugerencias de historial en Zsh (`/usr/share/zsh/plugins/zsh-autosuggestions/`) |
 | `zsh-syntax-highlighting` | Resaltado de sintaxis en Zsh (`/usr/share/zsh/plugins/zsh-syntax-highlighting/`) |
@@ -132,8 +132,9 @@ caché de GitHub queda en `~/.cache/vitbar/github.txt` (TTL por defecto
 ## Shell (Zsh + Starship, Bash limpio)
 
 - `zsh/zshrc` → `~/.zshrc`: historial persistente, `compinit` con `menu select`,
-  PATH (`~/.local/bin` + `~/.opencode/bin`), aliases básicos, plugins y
-  `eval "$(starship init zsh)"`.
+  `zmodload zsh/complist` + `zstyle ':completion:*:default' list-colors` con
+  `LS_COLORS` coherente, PATH (`~/.local/bin` + `~/.opencode/bin`), aliases
+  básicos, plugins y `eval "$(starship init zsh)"`.
 - `zsh/zprofile` → `~/.zprofile` y `bash/bash_profile` → `~/.bash_profile`:
   entorno de sesión Wayland (`XDG_RUNTIME_DIR`, D-Bus/AT-SPI2, arranque de
   MangoWC en `tty2`, `WLR_DRM_NO_MODIFIERS=1`), versionado con respaldo en
@@ -153,7 +154,8 @@ sudo xbps-install -Sy zsh zsh-autosuggestions zsh-syntax-highlighting
 
 | Paquete / recurso | Uso |
 | --- | --- |
-| `adwaita-icon-theme` (`Adwaita`, `Adwaita-dark`) | Iconos y tema GTK oscuro por defecto (`gtk/gtk-3.0/settings.ini`, `gtk/gtk-4.0/settings.ini`, `qt/*/*.conf`) |
+| `adwaita-icon-theme` (`Adwaita-dark`) | Tema GTK oscuro y fallback de iconos |
+| `Mignon-pastel` (`~/.local/share/icons/Mignon-pastel`, desde `igorfmoraes/Mignon-icon-theme`) | Iconos pastel aplicados en `gtk/gtk-3.0/settings.ini`, `gtk/gtk-4.0/settings.ini`, `qt/qt5ct/qt5ct.conf`, `qt/qt6ct/qt6ct.conf` y `fuzzel/fuzzel.ini`; `install.sh` clona e instala el tema automáticamente |
 | `Layan-cursors` (`~/.icons/Layan-cursors`) | Cursor Wayland/XWayland y GTK; `XCURSOR_THEME=Layan-cursors`, `XCURSOR_SIZE=24` exportados en `autostart.sh` |
 | `JetBrainsMono Nerd Font` | Fuente de GTK, Qt y `vitbar` |
 | `qt5ct`, `qt6ct` | Opcionales: herramientas de tema Qt; `QT_QPA_PLATFORMTHEME=qt5ct` se exporta en `autostart.sh` y se leen `qt/qt5ct/qt5ct.conf` / `qt/qt6ct/qt6ct.conf` |
