@@ -100,6 +100,9 @@ y cae a `$HOME/my-config` si no encuentra `themes/`.
 | 10 | `btop/themes/active.theme`, `btop/btop.conf` | Heredoc generado + `sed ^color_theme` | Paleta completa derivada; `btop.conf` solo cambia `color_theme = "active"` preservando ajustes locales. |
 | 11 | `startpage/index.html` | `sed` sobre 15 variables `:root` | `--base`, `--mantle`, `--crust`, `--surface0`, `--surface1`, `--overlay0`, `--text`, `--subtext0`, `--pink`, `--mauve`, `--blue`, `--sky`, `--green`, `--peach`, `--red`. |
 | 12 | `starship/starship.toml` | `sed` anclado sobre `[palettes.active]` | `bg=BG_ALT`, `surface=SURFACE`, `text=FG`, `subtext=FG_SUB`, `bright=FG_BRIGHT`, `primary=ACCENT_PRIMARY`, `secondary=ACCENT_SECONDARY`, `ok=ACCENT_OK`, `focus=ACCENT_FOCUS`, `crit=ACCENT_CRIT`. |
+| 13 | `fastfetch/config.jsonc` | `sed` anclado sobre `display.color` | `keys=ACCENT_PRIMARY`, `separator=ACCENT_SECONDARY`, `title=ACCENT_FOCUS`, `output=FG`; `display.key.type="both"` (ligaduras Nerd Font) y `separator=" │ "` se conservan. |
+| 14 | `clock-rs/conf.toml` | `sed` anclado sobre `[general]` | `color=ACCENT_PRIMARY`. |
+| 15 | `rcal/theme.toml` | `sed` anclado sobre `[themes.catppuccin_mocha]` | `bg=BG_ALT`, `panel_bg=BG`, `border/border_focused`, `primary/secondary/accent/danger`, `text_*`, `today_bg`, `selected_bg`, `tab_*`, `button_*` derivados de la paleta activa. |
 
 No toca `.git`, no hace commits y no escribe archivos de estado propios.
 

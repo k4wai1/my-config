@@ -50,10 +50,13 @@ modules_bottom = volume backlight battery
 # --- Acciones por modulo -----------------------------------
 launcher_click = fuzzel
 launcher_right = ~/.config/mango/scripts/wallpaper_selector.sh
+clock_click = footclient -e $HOME/.local/bin/clock-rs
+clock_right = footclient -e $HOME/.local/bin/rcal
 music_click = playerctl play-pause
 music_right = playerctl next
 music_scroll_up = playerctl previous
 music_scroll_down = playerctl next
+cava_click = footclient -e $HOME/.local/bin/kew
 cpu_click = footclient -e btop
 ram_click = footclient -e btop
 updates_click = footclient -e sh -c 'sudo xbps-install -Su; echo; printf "Presiona Enter para salir..."; read'

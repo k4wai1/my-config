@@ -1,0 +1,26 @@
+active_theme = "catppuccin_mocha"
+
+[options]
+force_opaque_bg = false
+high_contrast = false
+boost_muted_text = false
+
+[themes.catppuccin_mocha]
+bg = "#1e1e2e"
+panel_bg = "#0d0e14"
+border = "#313244"
+border_focused = "#f5c2e7"
+primary = "#cba6f7"
+secondary = "#89dceb"
+accent = "#f5c2e7"
+danger = "#f38ba8"
+text_normal = "#cdd6f4"
+text_muted = "#bac2de"
+text_dim = "#313244"
+text_highlight = "#e8ebf7"
+today_bg = "#313244"
+selected_bg = "#313244"
+tab_active_bg = "#cba6f7"
+tab_inactive_bg = "#1e1e2e"
+button_bg = "#313244"
+button_fg = "#cdd6f4"

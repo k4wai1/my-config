@@ -63,9 +63,9 @@ pgrep -af 'vitbar|cava' | grep -v 'pgrep' || true
 
 Valida ida y vuelta: `dark-pastel-neon` -> `catppuccin-mocha` ->
 `tokyo-night` -> `dark-pastels` -> `dark-pride` -> `challenger-deep` ->
-`github-dark-hc` -> `hardhacker` -> `dark-pastel-neon`, comprobando los 12
-destinos tras cada cambio (incluidos `starship/starship.toml` y los acentos
-distintos) y verificando que **ni `vitbar/vitbar.c` ni `~/.local/bin/vitbar`
+`github-dark-hc` -> `hardhacker` -> `dark-pastel-neon`, comprobando los 15
+destinos tras cada cambio (incluidos `starship/starship.toml`,
+`fastfetch/config.jsonc`, `clock-rs/conf.toml`, `rcal/theme.toml` y los acentos distintos) y verificando que **ni `vitbar/vitbar.c` ni `~/.local/bin/vitbar`
 cambian** (recarga por `SIGHUP` desde `vitbar/config`, sin recompilar).
 
 ```sh
@@ -114,6 +114,16 @@ for t in dark-pastel-neon catppuccin-mocha tokyo-night dark-pastels dark-pride c
     grep -qx "ok = \"#${ACCENT_OK}\"" starship/starship.toml || exit 1
     grep -qx "focus = \"#${ACCENT_FOCUS}\"" starship/starship.toml || exit 1
     grep -qx "crit = \"#${ACCENT_CRIT}\"" starship/starship.toml || exit 1
+
+    grep -qx "      \"keys\": \"#${ACCENT_PRIMARY}\"," fastfetch/config.jsonc || exit 1
+    grep -qx "      \"separator\": \"#${ACCENT_SECONDARY}\"," fastfetch/config.jsonc || exit 1
+    grep -qx "      \"title\": \"#${ACCENT_FOCUS}\"," fastfetch/config.jsonc || exit 1
+    grep -qx "      \"output\": \"#${FG}\"" fastfetch/config.jsonc || exit 1
+
+    grep -qx "color = \"#${ACCENT_PRIMARY}\"" clock-rs/conf.toml || exit 1
+    grep -qx "bg = \"#${BG_ALT}\"" rcal/theme.toml || exit 1
+    grep -qx "primary = \"#${ACCENT_PRIMARY}\"" rcal/theme.toml || exit 1
+    grep -qx "danger = \"#${ACCENT_CRIT}\"" rcal/theme.toml || exit 1
 
     grep -qx "color_bg = ${BG}" vitbar/config || exit 1
     grep -qx "color_bg_alpha = ${ALPHA_DEC}" vitbar/config || exit 1

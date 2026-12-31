@@ -1933,11 +1933,19 @@ static void draw_btn_plus(pixman_image_t *dst, int cx, int cy, Color fg)
     fill_round_rect(dst, cx - th / 2, cy - len / 2, th, len, r, r, r, r, c, PIXMAN_OP_OVER);
 }
 
-static int module_part(ModuleId id, int lx)
+static int module_part(ModuleId id, int lx, int ly)
 {
+    Rect *r = &g_rects[id];
+    if (id == MOD_CLOCK) {
+        if (!r->visible || !g_font_small || !g_font_big)
+            return 0;
+        int gap = 5 * g_bar_scale;
+        int total = g_font_small->height + gap + g_font_big->height;
+        int top = r->y + (r->h - total) / 2;
+        return ly <= top + g_font_small->height ? -1 : 1;
+    }
     if (id != MOD_VOLUME && id != MOD_BACKLIGHT)
         return 0;
-    Rect *r = &g_rects[id];
     if (!r->visible)
         return 0;
     if (lx < r->x + BTN_W)
@@ -2684,7 +2692,7 @@ static void pointer_enter(void *data, struct wl_pointer *p, uint32_t serial,
     g_pointer_enter_serial = serial;
     int lx = wl_fixed_to_int(sx), ly = wl_fixed_to_int(sy);
     int h = module_at(lx, ly);
-    int part = h >= 0 ? module_part((ModuleId)h, lx) : 0;
+    int part = h >= 0 ? module_part((ModuleId)h, lx, ly) : 0;
     if (h != g_hover || part != g_hover_part) {
         g_hover = h;
         g_hover_part = part;
@@ -2709,7 +2717,7 @@ static void pointer_motion(void *data, struct wl_pointer *p, uint32_t time,
     int lx = wl_fixed_to_int(sx);
     int ly = wl_fixed_to_int(sy);
     int h = module_at(lx, ly);
-    int part = h >= 0 ? module_part((ModuleId)h, lx) : 0;
+    int part = h >= 0 ? module_part((ModuleId)h, lx, ly) : 0;
     if (h != g_hover || part != g_hover_part) {
         g_hover = h;
         g_hover_part = part;
@@ -2726,7 +2734,9 @@ static void pointer_button(void *data, struct wl_pointer *p, uint32_t serial,
     if (g_hover < 0)
         return;
     if (button == BTN_LEFT) {
-        if ((g_hover == MOD_VOLUME || g_hover == MOD_BACKLIGHT) && g_hover_part != 0)
+        if (g_hover == MOD_CLOCK && g_hover_part != 0)
+            run_action(g_hover, g_hover_part < 0 ? ACT_RIGHT : ACT_CLICK);
+        else if ((g_hover == MOD_VOLUME || g_hover == MOD_BACKLIGHT) && g_hover_part != 0)
             run_action(g_hover, g_hover_part < 0 ? ACT_SCROLL_DOWN : ACT_SCROLL_UP);
         else
             run_action(g_hover, ACT_CLICK);

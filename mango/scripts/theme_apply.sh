@@ -349,7 +349,51 @@ if [ -f "$STARSHIP_TOML" ]; then
         "$STARSHIP_TOML"
 fi
 
-# 11. Reconstruir y recargar MangoWC
+# 11. fastfetch (display.color)
+FASTFETCH_CONF="$REPO/fastfetch/config.jsonc"
+if [ -f "$FASTFETCH_CONF" ]; then
+    sed -i \
+        -e "s/^      \"keys\": \"#[0-9a-fA-F]\{6\}\",\$/      \"keys\": \"#${ACCENT_PRIMARY}\",/" \
+        -e "s/^      \"separator\": \"#[0-9a-fA-F]\{6\}\",\$/      \"separator\": \"#${ACCENT_SECONDARY}\",/" \
+        -e "s/^      \"title\": \"#[0-9a-fA-F]\{6\}\",\$/      \"title\": \"#${ACCENT_FOCUS}\",/" \
+        -e "s/^      \"output\": \"#[0-9a-fA-F]\{6\}\"\$/      \"output\": \"#${FG}\"/" \
+        "$FASTFETCH_CONF"
+fi
+
+# 12. clock-rs
+CLOCK_RS_CONF="$REPO/clock-rs/conf.toml"
+if [ -f "$CLOCK_RS_CONF" ]; then
+    sed -i \
+        -e "s/^color = \"#[0-9a-fA-F]\{6\}\"$/color = \"#${ACCENT_PRIMARY}\"/" \
+        "$CLOCK_RS_CONF"
+fi
+
+# 13. rcal
+RCAL_CONF="$REPO/rcal/theme.toml"
+if [ -f "$RCAL_CONF" ]; then
+    sed -i \
+        -e "s/^bg = \"#[0-9a-fA-F]\{6\}\"$/bg = \"#${BG_ALT}\"/" \
+        -e "s/^panel_bg = \"#[0-9a-fA-F]\{6\}\"$/panel_bg = \"#${BG}\"/" \
+        -e "s/^border = \"#[0-9a-fA-F]\{6\}\"$/border = \"#${SURFACE}\"/" \
+        -e "s/^border_focused = \"#[0-9a-fA-F]\{6\}\"$/border_focused = \"#${ACCENT_FOCUS}\"/" \
+        -e "s/^primary = \"#[0-9a-fA-F]\{6\}\"$/primary = \"#${ACCENT_PRIMARY}\"/" \
+        -e "s/^secondary = \"#[0-9a-fA-F]\{6\}\"$/secondary = \"#${ACCENT_SECONDARY}\"/" \
+        -e "s/^accent = \"#[0-9a-fA-F]\{6\}\"$/accent = \"#${ACCENT_FOCUS}\"/" \
+        -e "s/^danger = \"#[0-9a-fA-F]\{6\}\"$/danger = \"#${ACCENT_CRIT}\"/" \
+        -e "s/^text_normal = \"#[0-9a-fA-F]\{6\}\"$/text_normal = \"#${FG}\"/" \
+        -e "s/^text_muted = \"#[0-9a-fA-F]\{6\}\"$/text_muted = \"#${FG_SUB}\"/" \
+        -e "s/^text_dim = \"#[0-9a-fA-F]\{6\}\"$/text_dim = \"#${SURFACE}\"/" \
+        -e "s/^text_highlight = \"#[0-9a-fA-F]\{6\}\"$/text_highlight = \"#${FG_BRIGHT}\"/" \
+        -e "s/^today_bg = \"#[0-9a-fA-F]\{6\}\"$/today_bg = \"#${SURFACE}\"/" \
+        -e "s/^selected_bg = \"#[0-9a-fA-F]\{6\}\"$/selected_bg = \"#${SURFACE}\"/" \
+        -e "s/^tab_active_bg = \"#[0-9a-fA-F]\{6\}\"$/tab_active_bg = \"#${ACCENT_PRIMARY}\"/" \
+        -e "s/^tab_inactive_bg = \"#[0-9a-fA-F]\{6\}\"$/tab_inactive_bg = \"#${BG_ALT}\"/" \
+        -e "s/^button_bg = \"#[0-9a-fA-F]\{6\}\"$/button_bg = \"#${SURFACE}\"/" \
+        -e "s/^button_fg = \"#[0-9a-fA-F]\{6\}\"$/button_fg = \"#${FG}\"/" \
+        "$RCAL_CONF"
+fi
+
+# 14. Reconstruir y recargar MangoWC
 if [ -x "$HOME/.dotfiles_rebuild.sh" ]; then
     "$HOME/.dotfiles_rebuild.sh" >/dev/null 2>&1 || true
 fi
@@ -357,4 +401,5 @@ if command -v mmsg >/dev/null 2>&1; then
     mmsg dispatch reload_config >/dev/null 2>&1 || true
 fi
 
+# 15. Aviso
 notify-send "Tema aplicado" "$THEME_NAME" 2>/dev/null || true

@@ -21,7 +21,9 @@ Mango (`blur_layer = 1`) para el namespace `vitbar`.
   `workspaces` (`mmsg get all-tags` de MangoWC) y `github` (contribuciones
   en caché, matriz 4x7 de puntos pastel).
 - **Reloj**: fecha pequeña en lavender y hora grande ultra-thin con halo
-  suave; launcher minimalista arriba.
+  suave; launcher minimalista arriba. Clic en la fecha (arriba) abre `rcal`
+  (calendario) y clic en la hora (abajo) abre `clock-rs` (reloj grande);
+  clic derecho abre `rcal` (`clock_click` / `clock_right` en `config`).
 - **Workspaces**: fila `1 2 3 4 5`; el tag activo va en cápsula con borde
   y glow lavender, el resto tenue.
 - **Música**: cápsula fina con icono `♫` y marquee continuo de
@@ -64,7 +66,9 @@ sudo xbps-install -S pixman-devel wayland-devel wayland-protocols \
 Runtime opcional según módulos: `cava`, `playerctl`, `pipewire`,
 `wireplumber`, `pipewire-pulse` (`pactl`, `wpctl`), `alsa-utils`
 (`amixer`), `brightnessctl`, `rofi`, `foot`, `btop`, `xbps`,
-`pavucontrol`, `gh`, `jq` y `mmsg` (MangoWC) para workspaces/GitHub.
+`pavucontrol`, `gh`, `jq`, `mmsg` (MangoWC) para workspaces/GitHub,
+`clock-rs` (reloj grande al pulsar la hora), `rcal` (calendario al pulsar
+la fecha) y `kew` (reproductor de música al pulsar las barras de cava).
 
 ## Compilar e instalar
 

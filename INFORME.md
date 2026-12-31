@@ -202,8 +202,10 @@ Aplicar un tema:
 `theme_apply.sh` valida los hex, actualiza `themes/active`, aplica la paleta a
 `fuzzel/fuzzel.ini`, `mako/config`, `foot/foot.ini`,
 `mango/config.base.conf`, `rofi/config.rasi`, `rofi/wallpaper.rasi`,
-`cava/config`, `btop/themes/active.theme`, `startpage/index.html` y
-`starship/starship.toml` (`[palettes.active]`), y actualiza las claves `color_*`
+`cava/config`, `btop/themes/active.theme`, `startpage/index.html`,
+`starship/starship.toml` (`[palettes.active]`), `fastfetch/config.jsonc`
+(`display.color`), `clock-rs/conf.toml` (`general.color`) y `rcal/theme.toml`
+(`[themes.catppuccin_mocha]`), y actualiza las claves `color_*`
 de `vitbar/config` (recarga en caliente con `pkill -HUP -x vitbar`, sin parchear C
 ni recompilar); recarga mako y MangoWC y notifica. `waybar/style.css` y los archivos GTK/Qt conservan su paleta propia como fallback.
 
@@ -487,12 +489,18 @@ Menú con rofi (`rofi/wallpaper.rasi`) con tema de iconos `Mignon-pastel`
 (iconos propios en `rofi/icons/` para acciones que no cubre el tema) y
 navegación por categorías:
 
-- Imágenes por categoría.
-- Favoritos.
+- Imágenes por categoría (con miniatura en caché).
+- Favoritos (marcados con `★ ` en la lista).
 - Rotación automática (activar/detener, origen, intervalo, orden).
-- Fondos animados y variantes.
+- Fondos animados y variantes (también con `★ ` si son favoritos).
 - Fondo estático.
 - `Alt+m` marca/desmarca favoritos sin cerrar el menú.
+- `-mesg` en Imágenes/categorías, Favoritos y Fondos animados muestra
+  `Enter: aplicar  |  Alt+m: marcar/quitar favorito  |  Esc: volver/salir`.
+- Todas las miniaturas se generan bajo demanda con `magick` en
+  `~/.cache/wallpapers/thumbs/` (clave por ruta + comprobación de `mtime`,
+  se reutilizan si el archivo no cambió); `list` entrega siempre la miniatura
+  para imágenes y vídeos, evitando que rofi cargue originales enormes.
 - `ALT+SHIFT+p` alterna directamente `live:matrix`.
 
 ---
@@ -513,7 +521,7 @@ Config `mako/config`:
 
 `foot/foot.ini`:
 
-- Fuente JetBrains Mono 10, padding 10×10, `dpi-aware=no`.
+- Fuente Fira Code 10, padding 10×10, `dpi-aware=no`.
 - Selección al portapapeles, cursor beam con parpadeo, scrollback 5000 líneas.
 - Paleta Catppuccin Mocha: fondo `1e1e2e`, texto `cdd6f4`, selección peach pink.
 - `foot --server` se inicia en autostart para `footclient`.
@@ -645,6 +653,49 @@ para el resto de la interfaz. Se abre con `ALT+b` en Brave (`brave-origin`) apun
 - Instalados: `starship` 1.28.0, `zsh` 5.9.3, `zsh-autosuggestions` 0.7.1 y
   `zsh-syntax-highlighting` 0.8.0. Shell por defecto: `/usr/bin/zsh`
   (`chsh -s "$(command -v zsh)"` ya aplicado).
+
+### 14.3 `fastfetch` personalizado
+
+- `fastfetch/config.jsonc` → `~/.config/fastfetch/config.jsonc`: estructura
+  recortada (`Title`, `OS`, `Kernel`, `Uptime`, `Packages`,
+  `Shell`, `WM Theme`, `CPU`, `Memory`, `Swap`, `Disk`,
+  `Local IP`, `Locale`, `Break`, `Colors`); excluye `Separator`, `Host`,
+  `Theme`, `Icons`, `Font`, `Cursor`, `TerminalFont`, `GPU`, `Display`,
+  `Window Manager` y `Terminal`. Título `luis@shore` sin línea debajo, separador ` │ `, `display.key.type="both"` (ligaduras Nerd
+  Font + etiqueta, `key.width=21`) y `display.color` sincronizada por
+  `theme_apply.sh` con la paleta activa.
+- `fastfetch/logo.jpg` → `~/.config/fastfetch/logo.jpg`: copia de respaldo de
+  `/home/luis/Pictures/fastshore.jpg` versionada en el repo.
+- `fastfetch/fastfetch.sh` → `~/.local/bin/fastfetch`: detecta soporte de
+  imágenes por `$TERM`/variables de entorno y usa `--logo-type sixel` (foot),
+  `kitty` o `iterm` con `--logo-width 28`; si no hay soporte, cae a
+  `fastfetch --logo linux` (Tux ASCII puro). Cualquier argumento pasado a
+  `fastfetch` (p. ej. `--logo none`) tiene prioridad sobre el wrapper.
+- `┌─~ └─ ❯` no lo imprime `fastfetch`: es el prompt de Starship; para
+  copiar/capturar solo la salida, usa `PS1='' fastfetch`.
+
+### 14.4 Reloj y calendario (`clock-rs` + `rcal`)
+
+- `vitbar/config`: `clock_click = footclient -e $HOME/.local/bin/clock-rs` y
+  `clock_right = footclient -e $HOME/.local/bin/rcal`. En `vitbar.c`, el módulo `clock` separa
+  la zona superior (fecha) de la inferior (hora): clic en la fecha abre
+  `rcal`, clic en la hora abre `clock-rs`; clic derecho abre `rcal`. El
+  binario se reinstala con `make -C vitbar install PREFIX="$HOME/.local"`.
+- `clock-rs/conf.toml` → `~/.config/clock-rs/conf.toml`: reloj centrado, colon
+  parpadeante, `fmt = "%A, %d %b %Y"` y `color` sincronizado con
+  `ACCENT_PRIMARY` por `theme_apply.sh`.
+- `rcal/theme.toml` → `~/.config/rcal/theme.toml`: `active_theme =
+  "catppuccin_mocha"` con overrides de `[themes.catppuccin_mocha]`
+  sincronizados por `theme_apply.sh`. Los datos de rcal viven en
+  `~/.local/share/rcal/rcal.db`.
+- `vitbar/config`: `cava_click = footclient -e $HOME/.local/bin/kew` abre
+  `kew` (reproductor de música TUI, con MPRIS para `playerctl`) al pulsar las
+  barras de sonido del módulo `cava`; el clic en el título/controles de música
+  sigue usando `playerctl`.
+- Binarios instalados en `~/.local/bin/clock-rs` (`cargo install --locked
+  --root "$HOME/.local" clock-rs`) y `~/.local/bin/rcal` (`cargo build
+  --release` desde `eeyees/rcal`); ambos compilados para
+  `x86_64-unknown-linux-musl`.
 
 ---
 

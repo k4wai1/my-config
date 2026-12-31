@@ -4,6 +4,7 @@ set -u
 CTL="$HOME/.config/mango/scripts/wallpaperctl"
 THEME="$HOME/.config/rofi/wallpaper.rasi"
 ICON_DIR="$(dirname "$THEME")/icons"
+HINT="Enter: aplicar  |  Alt+m: marcar/quitar favorito  |  Esc: volver/salir"
 ROFI_ARGS=(-dmenu -i -show-icons -kb-custom-1 "Alt+m")
 for icon_theme in Mignon-pastel Mignon-pastel-dark; do
     if [ -f "$HOME/.local/share/icons/$icon_theme/index.theme" ]; then
@@ -81,7 +82,7 @@ show_items() {
         while IFS=$'\t' read -r display id icon; do
             IDS["$display"]="$id"
         done < "$tsv"
-        run_pick "$input" "$title"
+        run_pick "$input" "$title" "$HINT"
         rc=$?
         rm -f "$tsv" "$input"
         case "$rc" in
@@ -125,7 +126,7 @@ show_variants() {
     while IFS=$'\t' read -r display id icon; do
         IDS["$display"]="$id"
     done < "$tsv"
-    run_pick "$input" "$name"
+    run_pick "$input" "$name" "$HINT"
     rc=$?
     rm -f "$tsv" "$input"
     if [ "$rc" = 0 ] && [ -n "$PICKED_ID" ]; then
@@ -156,7 +157,7 @@ show_categories() {
                 printf '%s\0icon\x1f%s\n' "$display" "folder" >> "$input"
             done < <(find "$dir" -mindepth 1 -maxdepth 1 -type d | sort)
         fi
-        run_pick "$input" "Categorías"
+        run_pick "$input" "Categorías" "$HINT"
         rc=$?
         rm -f "$input"
         case "$rc" in

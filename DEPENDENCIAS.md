@@ -112,6 +112,10 @@ caché de GitHub queda en `~/.cache/vitbar/github.txt` (TTL por defecto
 | `wl-clipboard` (`wl-copy`, `wl-paste`) | Portapapeles Wayland y watchers de historial |
 | `cliphist` | Historial del portapapeles (`ALT+v` → `clipboard_menu.sh`, watchers en `autostart.sh`) |
 | `starship` | Prompt de 2 líneas (`┌─`/`└─ ❯`) con `[palettes.active]` sincronizada por `theme_apply.sh`, reloj en `right_format` y módulos git/runtimes nativos |
+| `fastfetch` | Info del sistema con `fastfetch/config.jsonc` (13.º destino de `theme_apply.sh`) y `fastfetch/fastfetch.sh` (logo `logo.jpg` por sixel/kitty; fallback `--logo linux`) |
+| `clock-rs` | Reloj grande en terminal (`~/.local/bin/clock-rs`, instalado con `cargo install --locked --root "$HOME/.local" clock-rs`); se abre al pulsar la hora del reloj de `vitbar` y su color se sincroniza en `clock-rs/conf.toml` (14.º destino) |
+| `rcal` | Calendario TUI en Rust (`~/.local/bin/rcal`, compilado con `cargo build --release` desde `eeyees/rcal`); se abre al pulsar la fecha del reloj de `vitbar` o con clic derecho; su tema está en `rcal/theme.toml` (15.º destino) |
+| `kew` | Reproductor de música TUI en C (`~/.local/bin/kew`, compilado con `make PREFIX="$HOME/.local"` desde `ravachol/kew`; deps `chafa-devel fftw-devel opus-devel opusfile-devel libvorbis-devel libogg-devel taglib-devel gdk-pixbuf-devel faad2-devel`); se abre al pulsar las barras de sonido (`cava`) de `vitbar`; implementa MPRIS para `playerctl`/título |
 | `zsh` | Shell interactivo ligero (`zsh/zshrc`, sin Oh My Zsh) |
 | `zsh-autosuggestions` | Sugerencias de historial en Zsh (`/usr/share/zsh/plugins/zsh-autosuggestions/`) |
 | `zsh-syntax-highlighting` | Resaltado de sintaxis en Zsh (`/usr/share/zsh/plugins/zsh-syntax-highlighting/`) |
@@ -143,6 +147,11 @@ caché de GitHub queda en `~/.cache/vitbar/github.txt` (TTL por defecto
   para no romper scripts heredados. Respaldo previo en `~/.bashrc.bak` y en
   `~/.config/backup_pre_dotfiles/`.
 - `starship/starship.toml` → `~/.config/starship.toml` (paleta activa del tema).
+- `fastfetch/config.jsonc` → `~/.config/fastfetch/config.jsonc`,
+  `fastfetch/logo.jpg` → `~/.config/fastfetch/logo.jpg` (respaldo del logo) y
+  `fastfetch/fastfetch.sh` → `~/.local/bin/fastfetch`: usa `logo.jpg` por
+  sixel (foot) / kitty (kitty, wezterm) / iTerm cuando la terminal soporta
+  imágenes, y `--logo linux` puro en caso contrario.
 
 Instalación de Zsh y plugins (ya instalados en el sistema):
 
@@ -158,6 +167,7 @@ sudo xbps-install -Sy zsh zsh-autosuggestions zsh-syntax-highlighting
 | `Mignon-pastel` (`~/.local/share/icons/Mignon-pastel`, desde `igorfmoraes/Mignon-icon-theme`) | Iconos pastel aplicados en `gtk/gtk-3.0/settings.ini`, `gtk/gtk-4.0/settings.ini`, `qt/qt5ct/qt5ct.conf`, `qt/qt6ct/qt6ct.conf`, `fuzzel/fuzzel.ini` y el selector de fondos (`rofi -icon-theme Mignon-pastel`); `install.sh` clona e instala el tema automáticamente |
 | `Layan-cursors` (`~/.icons/Layan-cursors`) | Cursor Wayland/XWayland y GTK; `XCURSOR_THEME=Layan-cursors`, `XCURSOR_SIZE=24` exportados en `autostart.sh` |
 | `JetBrainsMono Nerd Font` | Fuente de GTK, Qt y `vitbar` |
+| `font-firacode` (`Fira Code`) | Fuente por defecto de las terminales gráficas (`foot/foot.ini`, `kitty/kitty.conf` y `alacritty/alacritty.toml`) |
 | `qt5ct`, `qt6ct` | Opcionales: herramientas de tema Qt; `QT_QPA_PLATFORMTHEME=qt5ct` se exporta en `autostart.sh` y se leen `qt/qt5ct/qt5ct.conf` / `qt/qt6ct/qt6ct.conf` |
 
 `install.sh` enlaza `gtk/gtk-3.0`, `gtk/gtk-4.0`, `qt/qt5ct`, `qt/qt6ct` y

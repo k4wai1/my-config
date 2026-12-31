@@ -35,6 +35,21 @@ link_path() {
     echo "    enlazado: $target -> $source"
 }
 
+install_mtp_automount() {
+    echo "==> Compilando mtp_automount"
+    if command -v gcc >/dev/null 2>&1 &&
+       command -v pkg-config >/dev/null 2>&1 &&
+       pkg-config --exists gio-2.0 2>/dev/null; then
+        mkdir -p "$HOME/.local/bin"
+        gcc -O2 -Wall -Wextra -o "$HOME/.local/bin/mtp_automount" \
+            "$DOTFILES/mango/scripts/mtp_automount.c" \
+            $(pkg-config --cflags --libs gio-2.0)
+        echo "    mtp_automount instalado en $HOME/.local/bin/mtp_automount"
+    else
+        echo "    aviso: no se pudo compilar mtp_automount (falta gcc o glib-devel)"
+    fi
+}
+
 install_vitbar() {
     echo "==> Compilando vitbar"
     if command -v pkg-config >/dev/null 2>&1 &&
@@ -91,12 +106,21 @@ link_path "$DOTFILES/rofi" "$CONFIG/rofi"
 link_path "$DOTFILES/fuzzel" "$CONFIG/fuzzel"
 link_path "$DOTFILES/mako" "$CONFIG/mako"
 link_path "$DOTFILES/foot" "$CONFIG/foot"
+link_path "$DOTFILES/kitty" "$CONFIG/kitty"
+link_path "$DOTFILES/alacritty" "$CONFIG/alacritty"
 link_path "$DOTFILES/startpage" "$CONFIG/startpage"
 link_path "$DOTFILES/gtk/gtk-3.0" "$CONFIG/gtk-3.0"
 link_path "$DOTFILES/gtk/gtk-4.0" "$CONFIG/gtk-4.0"
 link_path "$DOTFILES/qt/qt5ct" "$CONFIG/qt5ct"
 link_path "$DOTFILES/qt/qt6ct" "$CONFIG/qt6ct"
 link_path "$DOTFILES/starship/starship.toml" "$CONFIG/starship.toml"
+mkdir -p "$CONFIG/fastfetch" "$HOME/.local/bin"
+link_path "$DOTFILES/fastfetch/config.jsonc" "$CONFIG/fastfetch/config.jsonc"
+link_path "$DOTFILES/fastfetch/logo.jpg" "$CONFIG/fastfetch/logo.jpg"
+link_path "$DOTFILES/fastfetch/fastfetch.sh" "$HOME/.local/bin/fastfetch"
+mkdir -p "$CONFIG/clock-rs" "$CONFIG/rcal"
+link_path "$DOTFILES/clock-rs/conf.toml" "$CONFIG/clock-rs/conf.toml"
+link_path "$DOTFILES/rcal/theme.toml" "$CONFIG/rcal/theme.toml"
 link_path "$DOTFILES/bash/bashrc" "$HOME/.bashrc"
 link_path "$DOTFILES/bash/bash_profile" "$HOME/.bash_profile"
 link_path "$DOTFILES/zsh/zshrc" "$HOME/.zshrc"
@@ -155,5 +179,6 @@ chmod +x "$DOTFILES"/vitbar/scripts/*.sh
 chmod +x "$DOTFILES/install.sh" "$DOTFILES/make_share_zip.sh" "$HOME/.dotfiles_rebuild.sh"
 
 install_vitbar
+install_mtp_automount
 
 echo "==> Instalación completa. Reinicia MangoWC o pulsa SUPER+r."

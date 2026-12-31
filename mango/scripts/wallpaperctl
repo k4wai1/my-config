@@ -200,7 +200,10 @@ def thumbnail(path):
         output.unlink(missing_ok=True)
     for tool in ("magick", "convert"):
         if shutil.which(tool):
-            cmd = [tool, f"{path}[0]", "-thumbnail", "320x180", f"png:{output}"]
+            cmd = [tool]
+            if tool == "magick":
+                cmd += ["-define", "jpeg:size=640x360"]
+            cmd += [f"{path}[0]", "-thumbnail", "320x180", f"png:{output}"]
             if run_quiet(cmd) and output.is_file() and output.stat().st_size > 0:
                 return output
             output.unlink(missing_ok=True)
@@ -214,12 +217,12 @@ def display_icon(value):
     if not path.is_absolute() or not path.is_file():
         return value
     suffix = path.suffix.lower()
-    if suffix in GDK_DIRECT:
-        return str(path)
-    try:
-        return str(thumbnail(path))
-    except (OSError, RuntimeError):
-        return value
+    if suffix in STILL_EXT or suffix in VIDEO_EXT:
+        try:
+            return str(thumbnail(path))
+        except (OSError, RuntimeError):
+            return value
+    return value
 
 
 def video_poster(path):

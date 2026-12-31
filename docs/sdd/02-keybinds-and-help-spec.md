@@ -42,11 +42,11 @@ actualiza sola al editar la config y recargar Mango (`SUPER+r`).
 | Entrada | `$HOME/.config/mango/config.conf`; si no existe, `$HOME/.config/mango/config.base.conf` |
 | Parser | Leer línea a línea: si coincide `^# @cat:([^|]+) \| (.*)$`, guardar categoría y descripción; la siguiente línea `^bind=` emite `<Categoría> · <MOD>+<TECLA> · <Descripción>` |
 | Formato de tecla | Convertir `SUPER,space` -> `SUPER+Space`, `ALT,d` -> `ALT+d`, `NONE,Print` -> `Print`, `SHIFT,Print` -> `SHIFT+Print`; conservar `Prior`/`Next` o traducir a `RePág`/`AvPág` |
-| Presentación | `fuzzel --dmenu --prompt='Atajos > '` (stdin = lista; exit 0/ESC = no hace nada). Fallback: `rofi -dmenu -i -p 'Atajos'` si `fuzzel` no está instalado |
-| Filtrado | Fuzzy nativo de fuzzel sobre categoría, combinación y descripción; p. ej. `captura`, `ALT`, `rofi` |
-| Estado en reposo | **0 RAM**: no hay demonio, ni archivo generado, ni caché; el script solo se ejecuta al pulsar `ALT+h` |
-| Salida | El texto elegido se descarta; no ejecuta el comando del bind (es documentación, no lanzador) |
-| Verificación | Con `ALT+h` deben aparecer los 67 `bind=` tras añadir el nuevo (66 actuales + `ALT+h`), agrupados por categoría y sin duplicados |
+| Presentación | Se abre dentro de `footclient --app-id=keybinds-help --title=keybinds-help` (flotante y centrada por `window_rule=is_floating:1,width:740,height:470,app_id:keybinds-help`); cheatsheet agrupado por categoría, columnas alineadas (`MOD+Tecla` / `Descripción`) y colores ANSI leídos de `themes/active` (sin hex fijos) |
+| Filtrado | `fzf --ansi --no-sort` dentro de la terminal si está disponible: filtro en vivo con encabezado de categorías y cierre con `Esc`, `Enter` o `q`; fallback `less -R` cerrable con `q`, o salida simple si faltan ambos |
+| Estado en reposo | **0 RAM**: no hay demonio, ni archivo generado, ni caché; al cerrar la ventana no queda ningún proceso vivo |
+| Salida | `Esc`/`q`/cerrar termina el script sin lanzar nada; no ejecuta el comando del bind (es documentación, no lanzador) |
+| Verificación | Con `ALT+h` deben aparecer los 69 `bind=`, agrupados por categoría, alineados y sin truncamientos |
 
 Contrato del parser en `awk` (equivalente a lo que debe implementar el script):
 
@@ -109,7 +109,7 @@ necesidad de reasignar ningún atajo.
 | 166 | `SUPER+ALT,Return` | `kitty` |
 | 172 | `ALT,e` | `luciole` |
 | 173 | `ALT,m` | `footclient -e micro` |
-| 171 | `ALT,b` | `brave-origin --new-window file:///home/luis/.config/startpage/index.html` |
+| 171 | `ALT,b` | `~/.local/bin/brave-origin --new-window file:///home/luis/.config/startpage/index.html` |
 
 ### Lanzadores, fondos y herramientas
 

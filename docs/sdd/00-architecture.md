@@ -78,7 +78,7 @@ apoya en el fondo translúcido `#0D0E14D9` definido en `vitbar/config`.
 | `waybar` | Fallback | `toggle_waybar.sh`, `vitbar` ausente o `ALT+w` |
 | `rofi` | Activa (fondos) | `wallpaper_selector.sh` + `rofi/wallpaper.rasi`; fallback `--dmenu` |
 | `fuzzel` | Activa (principal) | `ALT+d`, `launcher_click`, `scratchpad_hub.sh`, `layer_rule` zoom |
-| `theme_apply.sh` | Activa, completa | Aplica 9 destinos; `vitbar/config` + `SIGHUP` sin recompilar C |
+| `theme_apply.sh` | Activa, completa | Aplica 15 destinos; `vitbar/config` + `SIGHUP` sin recompilar C |
 | `wallpaperctl` | Activa | `restore` en autostart, `ALT+SHIFT+p`, selector `ALT+p` |
 | `mako_watchdog.sh` | Activa | `autostart.sh` la arranca; comprueba cada 5 s |
 | `waybar/scripts/apt_check.sh` | Heredada / no fiable en Void | Usa `apt-get`, no `xbps` |

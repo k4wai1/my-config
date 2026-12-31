@@ -1,0 +1,33 @@
+{
+  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/master/doc/json_schema.json",
+  "display": {
+    "separator": " │ ",
+    "key": {
+      "type": "both",
+      "width": 21
+    },
+    "color": {
+      "keys": "#cba6f7",
+      "separator": "#89dceb",
+      "title": "#f5c2e7",
+      "output": "#cdd6f4"
+    }
+  },
+  "modules": [
+    "title",
+    "os",
+    "kernel",
+    "uptime",
+    "packages",
+    "shell",
+    "wmtheme",
+    "cpu",
+    "memory",
+    "swap",
+    "disk",
+    "localip",
+    "locale",
+    "break",
+    "colors"
+  ]
+}
